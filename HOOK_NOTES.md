@@ -624,3 +624,23 @@ tap opens (EXECUTED). The hook clears `play` unless the screen is the viewer.
   post saved nothing.
 - NOT RUN: a repost, a link post with a preview image, and a quoted
   carousel (it goes through rule 25 like any carousel).
+
+## Threads 458.0.0.54.164: nothing hardcoded, discovery cache
+
+- The replies response, reply and related-thread schema classes are tried by
+  name first; when a name is gone, DexKit finds each one's
+  `unsafeParseFromJson` by its JSON keys (core strings 52 to 54). The class
+  built with the most constructor arguments is taken, and the core (rule 27)
+  refuses no parser or a tie. The reply and related types are the built
+  class's interface. NOT RUN: the fallback itself, since the names still
+  resolve on 458.
+- The settings-row and back-arrow icon names now come from the core
+  (strings 55, 56).
+- MEASURED with two cold starts, a cache fill then a reuse, at 22:59 on
+  2026-12-09. Background discovery ran from 33.487 to 35.754 on the first
+  start and from 56.851 to 56.864 on the second. The same hooks were
+  installed both times: settings row, three analytics hooks, the link
+  launcher and parser, the screenshots, swipe to Search and the Download row.
+- EXECUTED: after the cache, a Download of a quoted video post saved its
+  video. The held-post walk now skips only Pando's own tree base classes,
+  the ones declaring the native reads; Threads' typed models are walked.

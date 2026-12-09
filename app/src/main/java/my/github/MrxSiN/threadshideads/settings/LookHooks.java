@@ -126,11 +126,13 @@ public final class LookHooks {
         }
         final String viewer = policy.featureString(BfAbi.FS_MEDIA_VIEWER);
         ModuleRuntime.hook(start, start.toGenericString() + "#videoStart", chain -> {
-            Object[] args = chain.getArgs().toArray();
-            if (policy.featureRule(BfAbi.FR_HOLD_VIDEO,
-                    FeatureSwitches.on(BfAbi.FEATURE_DISABLE_AUTOPLAY) ? 1 : 0,
-                    (Boolean) args[0] ? 1 : 0,
+            if (!FeatureSwitches.on(BfAbi.FEATURE_DISABLE_AUTOPLAY)) {
+                return chain.proceed();
+            }
+            if (policy.featureRule(BfAbi.FR_HOLD_VIDEO, 1,
+                    (Boolean) chain.getArgs().get(0) ? 1 : 0,
                     viewer.equals(name.get(chain.getThisObject())) ? 1 : 0)) {
+                Object[] args = chain.getArgs().toArray();
                 args[0] = false;
                 FeatureSwitches.acted("video held");
                 return chain.proceed(args);
@@ -242,11 +244,12 @@ public final class LookHooks {
             if (!FeatureSwitches.on(BfAbi.FEATURE_MAX_IMAGE_QUALITY)) {
                 return chain.proceed();
             }
-            Object[] args = chain.getArgs().toArray();
-            if ((Integer) args[2] < width) {
-                args[2] = width;
-                FeatureSwitches.acted("largest photo size picked");
+            if ((Integer) chain.getArgs().get(2) >= width) {
+                return chain.proceed();
             }
+            Object[] args = chain.getArgs().toArray();
+            args[2] = width;
+            FeatureSwitches.acted("largest photo size picked");
             return chain.proceed(args);
         });
         ModuleLog.log("Photo size hook installed on " + chooser);
@@ -398,17 +401,28 @@ public final class LookHooks {
         return null;
     }
 
-    /** A dark scheme's #101010 colors become black: a scheme is dark when most of its opaque colors are. */
+    /**
+     * A dark scheme's #101010 colors become black: a scheme is dark when most of its opaque colors are.
+     * The core is asked once per scheme, for a color that is the dark background; the colors that are
+     * not answer no without asking.
+     */
     private static void blacken(Policy policy, Object scheme, List<Field> colors) throws IllegalAccessException {
         if (scheme == null || !FeatureSwitches.on(BfAbi.FEATURE_PURE_BLACK)) {
             return;
         }
-        long dark = Long.parseLong(policy.featureString(BfAbi.FS_DARK_BACKGROUND), 16) << COLOR_SHIFT;
-        long black = Long.parseLong(policy.featureString(BfAbi.FS_PURE_BLACK), 16) << COLOR_SHIFT;
+        long dark = darkColor;
+        long black = blackColor;
+        if (dark == 0) {
+            dark = darkColor = Long.parseLong(policy.featureString(BfAbi.FS_DARK_BACKGROUND), 16) << COLOR_SHIFT;
+            black = blackColor = Long.parseLong(policy.featureString(BfAbi.FS_PURE_BLACK), 16) << COLOR_SHIFT;
+        }
         int darker = 0;
         int lighter = 0;
+        boolean hasDark = false;
         for (Field field : colors) {
-            long argb = field.getLong(scheme) >>> COLOR_SHIFT;
+            long color = field.getLong(scheme);
+            hasDark |= color == dark;
+            long argb = color >>> COLOR_SHIFT;
             if ((argb >>> 24) == 0xff) {
                 int sum = (int) ((argb >> 16) & 0xff) + (int) ((argb >> 8) & 0xff) + (int) (argb & 0xff);
                 if (sum < 3 * 128) {
@@ -418,12 +432,18 @@ public final class LookHooks {
                 }
             }
         }
-        int darkScheme = darker > lighter ? 1 : 0;
+        if (!hasDark || !policy.featureRule(BfAbi.FR_PURE_BLACK_COLOR, 1, 1, darker > lighter ? 1 : 0)) {
+            return;
+        }
         for (Field field : colors) {
-            if (policy.featureRule(BfAbi.FR_PURE_BLACK_COLOR, 1, field.getLong(scheme) == dark ? 1 : 0, darkScheme)) {
+            if (field.getLong(scheme) == dark) {
                 field.setLong(scheme, black);
-                FeatureSwitches.acted("dark background made black");
             }
         }
+        FeatureSwitches.acted("dark background made black");
     }
+
+    /** The dark background and pure black as scheme colors; 0 until the first scheme is seen. */
+    private static volatile long darkColor;
+    private static volatile long blackColor;
 }

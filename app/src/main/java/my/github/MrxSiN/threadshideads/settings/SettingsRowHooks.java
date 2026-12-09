@@ -12,6 +12,7 @@ import org.luckypray.dexkit.query.matchers.MethodMatcher;
 import org.luckypray.dexkit.result.MethodData;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Member;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
@@ -20,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import my.github.MrxSiN.threadshideads.bridge.BfAbi;
 import my.github.MrxSiN.threadshideads.bridge.Policy;
 import my.github.MrxSiN.threadshideads.core.ModuleLog;
 import my.github.MrxSiN.threadshideads.core.ModuleRuntime;
@@ -39,10 +41,6 @@ import my.github.MrxSiN.threadshideads.core.ModuleRuntime;
 public final class SettingsRowHooks {
 
     private static final String FUNCTION0 = "kotlin.jvm.functions.Function0";
-    private static final String[] ICONS = {
-            "threads_icons_cotton_shield_check_outline_24",
-            "threads_icons_cotton_settings_outline_24",
-    };
 
     /** The entry and context the per-entry lambda is drawing on this thread. */
     private static final ThreadLocal<Object[]> DRAWING = new ThreadLocal<>();
@@ -59,9 +57,19 @@ public final class SettingsRowHooks {
         this.titleRow = titleRow;
     }
 
-    /** Discovers and hooks; logs and installs nothing unless the core accepts every part. */
+    private static final String FOUND = "settings_row";
+
+    /**
+     * Discovers and hooks; logs and installs nothing unless the core accepts every part. What a
+     * previous start of this build found is used without asking DexKit again.
+     */
     public static void install(Policy policy, DexKitBridge bridge, ClassLoader classLoader) {
         try {
+            Member[] kept = FoundCache.members(policy, FOUND, classLoader);
+            if (kept != null) {
+                new SettingsRowHooks(policy, (Method) kept[2]).hook((Method) kept[0], (Method) kept[1]);
+                return;
+            }
             List<Method> textRows = new ArrayList<>();
             for (MethodData data : bridge.findMethod(FindMethod.create().matcher(MethodMatcher.create()
                     .modifiers(Modifier.STATIC)
@@ -106,6 +114,7 @@ public final class SettingsRowHooks {
                 return;
             }
             new SettingsRowHooks(policy, titleRows.get(0)).hook(lambdas.get(0), textRows.get(0));
+            FoundCache.put(FOUND, FoundCache.describe(lambdas.get(0), textRows.get(0), titleRows.get(0)));
         } catch (Throwable throwable) {
             ModuleLog.log("Settings row discovery failed: " + throwable);
         }
@@ -164,7 +173,7 @@ public final class SettingsRowHooks {
                 return;
             }
             if (icon < 0) {
-                icon = lookUpIcon(context);
+                icon = lookUpIcon(context, policy.featureString(BfAbi.FS_SETTINGS_ICONS));
             }
             if (icon == 0) {
                 return;
@@ -196,8 +205,9 @@ public final class SettingsRowHooks {
         return null;
     }
 
-    private static int lookUpIcon(Context context) {
-        for (String name : ICONS) {
+    /** The first of the core's icon names (space separated) that Threads has. */
+    private static int lookUpIcon(Context context, String names) {
+        for (String name : names == null ? new String[0] : names.split(" ")) {
             int id = context.getResources().getIdentifier(name, "drawable", context.getPackageName());
             if (id != 0) {
                 return id;

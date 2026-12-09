@@ -239,6 +239,11 @@ public final class BfAbi {
     public static final int FS_QUOTED_ATTACHMENT = 49;
     public static final int FS_REPOSTED_POST = 50;
     public static final int FS_QUOTED_POST = 51;
+    public static final int FS_REPLIES_KEYS = 52;
+    public static final int FS_REPLY_KEYS = 53;
+    public static final int FS_RELATED_KEYS = 54;
+    public static final int FS_SETTINGS_ICONS = 55;
+    public static final int FS_BACK_ICONS = 56;
     public static final int FR_LINK_LAUNCHER = 0;
     public static final int FR_LINK_OUTSIDE = 1;
     public static final int FR_LINK_UNWRAP = 2;
@@ -266,4 +271,5 @@ public final class BfAbi {
     public static final int FR_SAVE_VIDEO = 24;
     public static final int FR_SAVE_PAGES = 25;
     public static final int FR_SAVE_SHARED = 26;
+    public static final int FR_SCHEMA_PARSER = 27;
 }

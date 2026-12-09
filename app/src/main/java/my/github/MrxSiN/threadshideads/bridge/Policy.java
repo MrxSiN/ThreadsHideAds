@@ -777,8 +777,15 @@ public final class Policy {
                 Math.min(textRows, 255), Math.min(titleRows, 255), Math.min(entryLambdas, 255));
     }
 
+    /** The core's answers to OP_FEATURE_STRING, which never change, kept by index. */
+    private final String[] featureStrings = new String[256];
+
     /** A name a feature needs (OP_FEATURE_STRING, {@code BfAbi.FS_*}); null when unknown. */
     public String featureString(int index) {
+        String known = featureStrings[index & 0xff];
+        if (known != null) {
+            return known;
+        }
         final NativeCore core = core(true);
         if (core == null) {
             return null;
@@ -791,7 +798,9 @@ public final class Policy {
             }
             byte[] bytes = new byte[core.payloadLength()];
             core.payload().get(bytes);
-            return new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+            known = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+            featureStrings[index & 0xff] = known;
+            return known;
         } finally {
             release(core);
         }
@@ -838,12 +847,38 @@ public final class Policy {
      * equal that rule's pattern. Counts past 255 are sent as 255.
      */
     public boolean featureRule(int rule, int... facts) {
-        int[] values = new int[facts.length + 1];
-        values[0] = rule;
-        for (int i = 0; i < facts.length; i++) {
-            values[i + 1] = Math.max(0, Math.min(facts[i], 255));
+        return rule(rule, facts.length, facts, 0, 0, 0);
+    }
+
+    /** The one-, two- and three-fact rules, the hook-time ones, without an array. */
+    public boolean featureRule(int rule, int a) {
+        return rule(rule, 1, null, a, 0, 0);
+    }
+
+    public boolean featureRule(int rule, int a, int b) {
+        return rule(rule, 2, null, a, b, 0);
+    }
+
+    public boolean featureRule(int rule, int a, int b, int c) {
+        return rule(rule, 3, null, a, b, c);
+    }
+
+    private boolean rule(int rule, int count, int[] facts, int a, int b, int c) {
+        final NativeCore core = core(true);
+        if (core == null) {
+            return false;
         }
-        return flags(BfAbi.OP_FEATURE_RULE, values);
+        try {
+            ByteBuffer out = core.begin(BfAbi.OP_FEATURE_RULE);
+            out.put((byte) rule);
+            for (int i = 0; i < count; i++) {
+                int fact = facts != null ? facts[i] : i == 0 ? a : i == 1 ? b : c;
+                out.put((byte) Math.max(0, Math.min(fact, 255)));
+            }
+            return core.send() == BfAbi.ST_OK && core.payload().get(0) != 0;
+        } finally {
+            release(core);
+        }
     }
 
     /** Sends {@code values} as bytes to a core op answering one boolean byte. */

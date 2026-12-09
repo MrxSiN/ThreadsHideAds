@@ -15,6 +15,7 @@ import org.luckypray.dexkit.result.UsingFieldData;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.Member;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
@@ -59,6 +60,11 @@ public final class ControlHooks {
     /** The photo library observer and the screenshot folder report. */
     public static void installScreenshots(Policy policy, DexKitBridge bridge, ClassLoader classLoader) {
         try {
+            Member[] kept = FoundCache.members(policy, FOUND_SCREENSHOTS, classLoader);
+            if (kept != null) {
+                hookScreenshots((Method) kept[0], (Method) kept[1]);
+                return;
+            }
             List<Method> observers = voids(bridge.findMethod(FindMethod.create().matcher(MethodMatcher.create()
                     .name("onChange")
                     .usingStrings(Collections.singletonList(policy.featureString(BfAbi.FS_SCREENSHOT_QUERY)),
@@ -72,20 +78,33 @@ public final class ControlHooks {
                         + ", reports=" + reports.size());
                 return;
             }
-            for (Method method : Arrays.asList(observers.get(0), reports.get(0))) {
-                ModuleRuntime.hook(method, method.toGenericString() + "#screenshot", chain ->
-                        skip(BfAbi.FEATURE_SCREENSHOT_DETECTION, "screenshot watcher skipped") ? null
-                                : chain.proceed());
-            }
-            ModuleLog.log("Screenshot detection hooks installed");
+            hookScreenshots(observers.get(0), reports.get(0));
+            FoundCache.put(FOUND_SCREENSHOTS, FoundCache.describe(observers.get(0), reports.get(0)));
         } catch (Throwable throwable) {
             ModuleLog.log("Screenshot detection hooks not installed: " + throwable);
         }
     }
 
+    private static final String FOUND_SCREENSHOTS = "screenshots";
+    private static final String FOUND_SWIPE = "swipe_search";
+
+    private static void hookScreenshots(Method observer, Method report) {
+        for (Method method : new Method[] {observer, report}) {
+            ModuleRuntime.hook(method, method.toGenericString() + "#screenshot", chain ->
+                    skip(BfAbi.FEATURE_SCREENSHOT_DETECTION, "screenshot watcher skipped") ? null
+                            : chain.proceed());
+        }
+        ModuleLog.log("Screenshot detection hooks installed");
+    }
+
     /** The home pager adds its Search page only when a boolean of its state is set; that flag is cleared. */
     public static void installSwipeSearch(Policy policy, DexKitBridge bridge, ClassLoader classLoader) {
         try {
+            Member[] kept = FoundCache.members(policy, FOUND_SWIPE, classLoader);
+            if (kept != null) {
+                hookSwipeSearch((Field) kept[0]);
+                return;
+            }
             String feed = policy.featureString(BfAbi.FS_PAGE_FEED);
             String search = policy.featureString(BfAbi.FS_PAGE_SEARCH);
             List<Class<?>> pages = new ArrayList<>();
@@ -121,20 +140,25 @@ public final class ControlHooks {
                 return;
             }
             flag.setAccessible(true);
-            for (Constructor<?> constructor : flag.getDeclaringClass().getDeclaredConstructors()) {
-                ModuleRuntime.hook(constructor, constructor.toGenericString() + "#swipeSearch", chain -> {
-                    Object result = chain.proceed();
-                    if (FeatureSwitches.on(BfAbi.FEATURE_DISABLE_SWIPE_SEARCH) && flag.getBoolean(chain.getThisObject())) {
-                        flag.setBoolean(chain.getThisObject(), false);
-                        FeatureSwitches.acted("swipe to Search turned off");
-                    }
-                    return result;
-                });
-            }
-            ModuleLog.log("Swipe to Search hook installed on " + flag);
+            hookSwipeSearch(flag);
+            FoundCache.put(FOUND_SWIPE, FoundCache.describe(new Member[] {flag}));
         } catch (Throwable throwable) {
             ModuleLog.log("Swipe to Search hook not installed: " + throwable);
         }
+    }
+
+    private static void hookSwipeSearch(Field flag) {
+        for (Constructor<?> constructor : flag.getDeclaringClass().getDeclaredConstructors()) {
+            ModuleRuntime.hook(constructor, constructor.toGenericString() + "#swipeSearch", chain -> {
+                Object result = chain.proceed();
+                if (FeatureSwitches.on(BfAbi.FEATURE_DISABLE_SWIPE_SEARCH) && flag.getBoolean(chain.getThisObject())) {
+                    flag.setBoolean(chain.getThisObject(), false);
+                    FeatureSwitches.acted("swipe to Search turned off");
+                }
+                return result;
+            });
+        }
+        ModuleLog.log("Swipe to Search hook installed on " + flag);
     }
 
     private static boolean skip(int feature, String what) {

@@ -14,10 +14,12 @@ import org.luckypray.dexkit.result.MethodData;
 import org.luckypray.dexkit.result.UsingFieldData;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Member;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -77,9 +79,21 @@ public final class SaveMediaHooks {
         this.dismiss = dismiss;
     }
 
-    /** Discovers and hooks; logs and installs nothing unless the core accepts every part. */
+    private static final String FOUND = "save_media";
+
+    /**
+     * Discovers and hooks; logs and installs nothing unless the core accepts every part. What a
+     * previous start of this build found is used without asking DexKit again.
+     */
     public static void install(Policy policy, DexKitBridge bridge, ClassLoader classLoader) {
+        PandoTree.use(policy);
         try {
+            Member[] kept = FoundCache.members(policy, FOUND, classLoader);
+            if (kept != null) {
+                new SaveMediaHooks(policy, (Method) kept[1], (Method) kept[2], (Method) kept[3], (Method) kept[4],
+                        ((Field) kept[5]).get(null), kept.length > 6 ? (Method) kept[6] : null).hook((Method) kept[0]);
+                return;
+            }
             List<MethodData> menus = bridge.findMethod(FindMethod.create().matcher(MethodMatcher.create()
                     .name("invoke")
                     .paramCount(2)
@@ -157,6 +171,12 @@ public final class SaveMediaHooks {
             Method dismiss = dismiss(policy, bridge, classLoader, menu.getDeclaringClass());
             new SaveMediaHooks(policy, rows.get(0), icons.get(0), clickModifiers.get(0), roles.get(0),
                     baseField.get(null), dismiss).hook(menu);
+            List<Member> found = new ArrayList<>(Arrays.asList(menu, rows.get(0), icons.get(0),
+                    clickModifiers.get(0), roles.get(0), baseField));
+            if (dismiss != null) {
+                found.add(dismiss);
+            }
+            FoundCache.put(FOUND, FoundCache.describe(found.toArray(new Member[0])));
         } catch (Throwable throwable) {
             ModuleLog.log("Save row discovery failed: " + throwable);
         }
@@ -219,13 +239,12 @@ public final class SaveMediaHooks {
             Object drawing = MENU.get();
             Object linkIcon = COPY_LINK_ICON.get();
             if (drawing != null && linkIcon != null && !broken) {
-                boolean copyLink = chain.getArgs().get(3) == linkIcon;
-                if (copyLink) {
+                // Rows other than Copy link, and a switch that is off, answer no without asking the core.
+                if (chain.getArgs().get(3) == linkIcon) {
                     COPY_LINK_ICON.remove();
-                }
-                if (policy.featureRule(BfAbi.FR_SAVE_ROW, FeatureSwitches.on(BfAbi.FEATURE_SAVE_MEDIA) ? 1 : 0,
-                        copyLink ? 1 : 0)) {
-                    drawRow(drawing, chain.getArgs().get(0), chain.getArgs().get(2));
+                    if (FeatureSwitches.on(BfAbi.FEATURE_SAVE_MEDIA) && policy.featureRule(BfAbi.FR_SAVE_ROW, 1, 1)) {
+                        drawRow(drawing, chain.getArgs().get(0), chain.getArgs().get(2));
+                    }
                 }
             }
             return result;
@@ -349,7 +368,7 @@ public final class SaveMediaHooks {
             }
             if (inner.getClass() == kind) {
                 held.add(inner);
-            } else if (depth > 1 && !opaque(inner.getClass().getName())) {
+            } else if (depth > 1 && !opaque(inner.getClass())) {
                 hold(inner, kind, depth - 1, seen, held);
             }
         }
@@ -392,9 +411,9 @@ public final class SaveMediaHooks {
         return files;
     }
 
-    /** Framework objects and native trees: nothing a post's model holds a post through. */
-    private static boolean opaque(String name) {
-        return name.startsWith("android.") || name.startsWith("com.facebook.pando.") || name.startsWith("com.instagram.pando.");
+    /** Framework objects and Pando's own tree classes: nothing a post's model holds a post through. */
+    private static boolean opaque(Class<?> type) {
+        return type.getName().startsWith("android.") || PandoTree.isTreeBase(type);
     }
 
     private static boolean allOf(List<?> list, Class<?> type) {

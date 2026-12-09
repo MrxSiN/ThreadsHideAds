@@ -285,6 +285,11 @@ const FS_SHARE_INFO = 48
 const FS_QUOTED_ATTACHMENT = 49
 const FS_REPOSTED_POST = 50
 const FS_QUOTED_POST = 51
+const FS_REPLIES_KEYS = 52
+const FS_REPLY_KEYS = 53
+const FS_RELATED_KEYS = 54
+const FS_SETTINGS_ICONS = 55
+const FS_BACK_ICONS = 56
 
 # ---- OP_FEATURE_RULE rule ids (append-only)
 const FR_LINK_LAUNCHER = 0
@@ -314,3 +319,4 @@ const FR_SAVE_ROW = 23
 const FR_SAVE_VIDEO = 24
 const FR_SAVE_PAGES = 25
 const FR_SAVE_SHARED = 26
+const FR_SCHEMA_PARSER = 27

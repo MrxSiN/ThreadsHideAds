@@ -8,6 +8,7 @@ import org.luckypray.dexkit.result.MethodData;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.Member;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
@@ -78,6 +79,16 @@ public final class PrivacyHooks {
         final String fallback = policy.featureString(BfAbi.FS_DEFAULT_ANALYTICS_ADDRESS);
         int hooked = 0;
         try {
+            Member[] kept = FoundCache.members(policy, FOUND_ANALYTICS, classLoader);
+            if (kept != null) {
+                hookAnalyticsBuilder((Method) kept[0], closed);
+                for (int i = 1; i < kept.length; i++) {
+                    hookAnalyticsDefault((Method) kept[i], fallback, closed);
+                }
+                ModuleLog.log("Analytics address hooks installed: " + kept.length);
+                return;
+            }
+            List<Member> found = new ArrayList<>();
             List<Method> builders = new ArrayList<>();
             for (MethodData data : bridge.findMethod(FindMethod.create().matcher(MethodMatcher.create()
                     .usingStrings(Arrays.asList(policy.featureString(BfAbi.FS_PIGEON_BATCH_MARKER),
@@ -88,11 +99,8 @@ public final class PrivacyHooks {
                 }
             }
             if (policy.analyticsDecision(builders.size())) {
-                Method builder = builders.get(0);
-                ModuleRuntime.hook(builder, builder.toGenericString() + "#analytics", chain -> {
-                    Object address = chain.proceed();
-                    return FeatureSwitches.on(BfAbi.FEATURE_DISABLE_ANALYTICS) ? closed : address;
-                });
+                hookAnalyticsBuilder(builders.get(0), closed);
+                found.add(builders.get(0));
                 hooked++;
             } else {
                 ModuleLog.log("Analytics address builder not unique: " + builders.size());
@@ -103,17 +111,35 @@ public final class PrivacyHooks {
                 if (method == null || !policy.analyticsDefault(method)) {
                     continue;
                 }
-                ModuleRuntime.hook(method, method.toGenericString() + "#analyticsDefault", chain -> {
-                    Object address = chain.proceed();
-                    return fallback.equals(address) && FeatureSwitches.on(BfAbi.FEATURE_DISABLE_ANALYTICS)
-                            ? closed : address;
-                });
+                hookAnalyticsDefault(method, fallback, closed);
+                found.add(method);
                 hooked++;
+            }
+            // Kept only with its builder, so a cached entry always starts with one.
+            if (!builders.isEmpty() && found.size() > 1 && found.get(0) == builders.get(0)) {
+                FoundCache.put(FOUND_ANALYTICS, FoundCache.describe(found.toArray(new Member[0])));
             }
         } catch (Throwable throwable) {
             ModuleLog.log("Analytics filter discovery failed: " + throwable);
         }
         ModuleLog.log("Analytics address hooks installed: " + hooked);
+    }
+
+    private static final String FOUND_ANALYTICS = "analytics";
+
+    private static void hookAnalyticsBuilder(Method builder, String closed) {
+        ModuleRuntime.hook(builder, builder.toGenericString() + "#analytics", chain -> {
+            Object address = chain.proceed();
+            return FeatureSwitches.on(BfAbi.FEATURE_DISABLE_ANALYTICS) ? closed : address;
+        });
+    }
+
+    private static void hookAnalyticsDefault(Method method, String fallback, String closed) {
+        ModuleRuntime.hook(method, method.toGenericString() + "#analyticsDefault", chain -> {
+            Object address = chain.proceed();
+            return fallback.equals(address) && FeatureSwitches.on(BfAbi.FEATURE_DISABLE_ANALYTICS)
+                    ? closed : address;
+        });
     }
 
     static Method resolve(MethodData data, ClassLoader classLoader) {

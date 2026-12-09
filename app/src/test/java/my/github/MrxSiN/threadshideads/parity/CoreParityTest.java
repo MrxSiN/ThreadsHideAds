@@ -409,7 +409,7 @@ public class CoreParityTest {
         assertEquals("https://graph.facebook.com/logging_client_events",
                 policy.featureString(BfAbi.FS_DEFAULT_ANALYTICS_ADDRESS));
         assertEquals("https://127.0.0.1:1/", policy.featureString(BfAbi.FS_CLOSED_ADDRESS));
-        assertEquals(null, policy.featureString(52));
+        assertEquals(null, policy.featureString(57));
         assertEquals(null, policy.featureString(255));
 
         assertTrue(policy.adIdResult(AdIdInfo.class));
@@ -438,7 +438,7 @@ public class CoreParityTest {
         assertEquals("'%screenshot%'", policy.featureString(BfAbi.FS_SCREENSHOT_QUERY));
         assertEquals("SEARCH", policy.featureString(BfAbi.FS_PAGE_SEARCH));
         assertEquals("FEED", policy.featureString(BfAbi.FS_PAGE_FEED));
-        assertEquals(null, policy.featureString(52));
+        assertEquals(null, policy.featureString(57));
 
         // Each rule answers only its exact pattern; ambiguity installs nothing.
         assertTrue(policy.featureRule(BfAbi.FR_LINK_LAUNCHER, 1, 1, 1, 1));
@@ -450,7 +450,19 @@ public class CoreParityTest {
         assertEquals(false, policy.featureRule(BfAbi.FR_SCREENSHOT, 2, 1));
         assertTrue(policy.featureRule(BfAbi.FR_SWIPE_SEARCH, 1, 1, 1));
         assertEquals(false, policy.featureRule(BfAbi.FR_SWIPE_SEARCH, 1, 0, 1));
-        assertEquals(false, policy.featureRule(27, 1, 1));
+        // Schema parser: at least one parser by its keys, one class it builds with the most arguments.
+        assertTrue(policy.featureRule(BfAbi.FR_SCHEMA_PARSER, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SCHEMA_PARSER, 0, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SCHEMA_PARSER, 1, 0));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SCHEMA_PARSER, 1, 2));
+        assertEquals("reply_threads related_threads", policy.featureString(BfAbi.FS_REPLIES_KEYS));
+        assertEquals("thread_items thread_type", policy.featureString(BfAbi.FS_REPLY_KEYS));
+        assertEquals("grouping_id header thread", policy.featureString(BfAbi.FS_RELATED_KEYS));
+        assertEquals("threads_icons_cotton_shield_check_outline_24 threads_icons_cotton_settings_outline_24",
+                policy.featureString(BfAbi.FS_SETTINGS_ICONS));
+        assertEquals("arrow_left_wght400_outline_24 threads_icons_cotton_chevron_left_outline_24",
+                policy.featureString(BfAbi.FS_BACK_ICONS));
+        assertEquals(false, policy.featureRule(28, 1, 1));
         assertEquals(false, policy.featureRule(255));
 
         my.github.MrxSiN.threadshideads.settings.LinkCleanerProbe probe =

@@ -13,6 +13,7 @@ import org.luckypray.dexkit.result.MethodData;
 import org.luckypray.dexkit.result.UsingFieldData;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Member;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.net.URI;
@@ -42,6 +43,11 @@ public final class LinkHooks {
     /** Threads' browser launcher: a static method taking its own launcher, which holds the context and the link. */
     public static void installLauncher(Policy policy, DexKitBridge bridge, ClassLoader classLoader) {
         try {
+            Member[] kept = FoundCache.members(policy, FOUND_LAUNCHER, classLoader);
+            if (kept != null) {
+                hookLauncher(policy, (Method) kept[0], (Field) kept[1], (Field) kept[2]);
+                return;
+            }
             List<MethodData> found = bridge.findMethod(FindMethod.create().matcher(MethodMatcher.create()
                     .usingStrings(Collections.singletonList(policy.featureString(BfAbi.FS_BROWSER_LAUNCHER_LOG)),
                             StringMatchType.Equals, false)));
@@ -69,34 +75,45 @@ public final class LinkHooks {
             }
             context.setAccessible(true);
             link.setAccessible(true);
-            final Field contextField = context;
-            final Field linkField = link;
-            final Cleaner cleaner = new Cleaner(policy);
-            ModuleRuntime.hook(launcher, launcher.toGenericString() + "#links", chain -> {
-                Object self = chain.getArgs().get(0);
-                if (self != null) {
-                    String url = (String) linkField.get(self);
-                    String cleaned = cleaner.clean(url);
-                    if (cleaned != null && !cleaned.equals(url)) {
-                        linkField.set(self, cleaned);
-                        FeatureSwitches.acted("tapped link cleaned");
-                    }
-                    if (cleaner.outside(cleaned) && open((Context) contextField.get(self), cleaned)) {
-                        FeatureSwitches.acted("link opened in the browser");
-                        return null;
-                    }
-                }
-                return chain.proceed();
-            });
-            ModuleLog.log("Link hooks installed on the browser launcher: " + launcher);
+            hookLauncher(policy, launcher, context, link);
+            FoundCache.put(FOUND_LAUNCHER, FoundCache.describe(launcher, context, link));
         } catch (Throwable throwable) {
             ModuleLog.log("Browser launcher hook not installed: " + throwable);
         }
     }
 
+    private static final String FOUND_LAUNCHER = "browser_launcher";
+    private static final String FOUND_POST_LINK = "post_link_parser";
+
+    private static void hookLauncher(Policy policy, Method launcher, Field contextField, Field linkField) {
+        final Cleaner cleaner = new Cleaner(policy);
+        ModuleRuntime.hook(launcher, launcher.toGenericString() + "#links", chain -> {
+            Object self = chain.getArgs().get(0);
+            if (self != null) {
+                String url = (String) linkField.get(self);
+                String cleaned = cleaner.clean(url);
+                if (cleaned != null && !cleaned.equals(url)) {
+                    linkField.set(self, cleaned);
+                    FeatureSwitches.acted("tapped link cleaned");
+                }
+                if (cleaner.outside(cleaned) && open((Context) contextField.get(self), cleaned)) {
+                    FeatureSwitches.acted("link opened in the browser");
+                    return null;
+                }
+            }
+            return chain.proceed();
+        });
+        ModuleLog.log("Link hooks installed on the browser launcher: " + launcher);
+    }
+
     /** The parser of the server's post link: its answer's link fields lose their tracking keys. */
     public static void installPostLinks(Policy policy, DexKitBridge bridge, ClassLoader classLoader) {
         try {
+            Member[] kept = FoundCache.members(policy, FOUND_POST_LINK, classLoader);
+            if (kept != null) {
+                hookPostLinks(policy, (Method) kept[0]);
+                return;
+            }
             List<Method> parsers = new ArrayList<>();
             for (MethodData data : bridge.findMethod(FindMethod.create().matcher(MethodMatcher.create()
                     .name(policy.featureString(BfAbi.FS_POST_LINK_PARSER))
@@ -112,29 +129,49 @@ public final class LinkHooks {
                 ModuleLog.log("Post link parser not unique: " + parsers.size());
                 return;
             }
-            final Cleaner cleaner = new Cleaner(policy);
-            Method parser = parsers.get(0);
-            ModuleRuntime.hook(parser, parser.toGenericString() + "#postLink", chain -> {
-                Object answer = chain.proceed();
-                if (answer != null && FeatureSwitches.on(BfAbi.FEATURE_REMOVE_LINK_TRACKING)) {
-                    for (Field field : answer.getClass().getDeclaredFields()) {
-                        if (field.getType() == String.class && !Modifier.isStatic(field.getModifiers())) {
-                            field.setAccessible(true);
-                            String url = (String) field.get(answer);
-                            String cleaned = cleaner.clean(url);
-                            if (cleaned != null && !cleaned.equals(url)) {
-                                field.set(answer, cleaned);
-                                FeatureSwitches.acted("shared post link cleaned");
-                            }
-                        }
-                    }
-                }
-                return answer;
-            });
-            ModuleLog.log("Post link cleaner installed: " + parser);
+            hookPostLinks(policy, parsers.get(0));
+            FoundCache.put(FOUND_POST_LINK, FoundCache.describe(new Member[] {parsers.get(0)}));
         } catch (Throwable throwable) {
             ModuleLog.log("Post link cleaner not installed: " + throwable);
         }
+    }
+
+    private static void hookPostLinks(Policy policy, Method parser) {
+        final Cleaner cleaner = new Cleaner(policy);
+        ModuleRuntime.hook(parser, parser.toGenericString() + "#postLink", chain -> {
+            Object answer = chain.proceed();
+            if (answer != null && FeatureSwitches.on(BfAbi.FEATURE_REMOVE_LINK_TRACKING)) {
+                for (Field field : stringFields(answer.getClass())) {
+                    String url = (String) field.get(answer);
+                    String cleaned = cleaner.clean(url);
+                    if (cleaned != null && !cleaned.equals(url)) {
+                        field.set(answer, cleaned);
+                        FeatureSwitches.acted("shared post link cleaned");
+                    }
+                }
+            }
+            return answer;
+        });
+        ModuleLog.log("Post link cleaner installed: " + parser);
+    }
+
+    private static final java.util.Map<Class<?>, Field[]> STRING_FIELDS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The instance String fields of a parsed link's class, accessible; looked up once per class. */
+    private static Field[] stringFields(Class<?> type) {
+        Field[] fields = STRING_FIELDS.get(type);
+        if (fields == null) {
+            List<Field> found = new ArrayList<>();
+            for (Field field : type.getDeclaredFields()) {
+                if (field.getType() == String.class && !Modifier.isStatic(field.getModifiers())) {
+                    field.setAccessible(true);
+                    found.add(field);
+                }
+            }
+            fields = found.toArray(new Field[0]);
+            STRING_FIELDS.put(type, fields);
+        }
+        return fields;
     }
 
     /** The first field of {@code owner} typed {@code type} that the method reads, in code order. */

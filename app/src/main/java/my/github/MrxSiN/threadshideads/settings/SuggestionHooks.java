@@ -51,11 +51,12 @@ public final class SuggestionHooks {
         if (current.featureRule(BfAbi.FR_FOUND_CACHE, FoundCache.current(), found != null ? 1 : 0)) {
             use(current, found);
         }
-        installRelatedThreads(current, classLoader);
+        installRelatedThreads(current, null, classLoader);
     }
 
     /** The suggested-users model (its constructor names the server type) and the one unit built from it. */
     public static void installSuggestedUnit(Policy current, DexKitBridge bridge, ClassLoader classLoader) {
+        installRelatedThreads(current, bridge, classLoader);
         if (unit != null) {
             return;
         }
@@ -92,21 +93,23 @@ public final class SuggestionHooks {
         ModuleLog.log("Suggested accounts unit: " + found.getName());
     }
 
-    /** Whether the core takes this feed item out as a suggested-accounts unit. */
+    /**
+     * Whether the core takes this feed item out as a suggested-accounts unit. An item that is not
+     * a unit, or a switch that is off, answers no without asking the core.
+     */
     public static boolean suggested(Object item) {
         Class<?> type = unit;
         Policy current = policy;
-        return type != null && current != null && item != null
-                && current.featureRule(BfAbi.FR_HIDE_SUGGESTED,
-                        FeatureSwitches.on(BfAbi.FEATURE_HIDE_SUGGESTED_ACCOUNTS) ? 1 : 0,
-                        type.isInstance(item) ? 1 : 0);
+        return type != null && current != null && type.isInstance(item)
+                && FeatureSwitches.on(BfAbi.FEATURE_HIDE_SUGGESTED_ACCOUNTS)
+                && current.featureRule(BfAbi.FR_HIDE_SUGGESTED, 1, 1);
     }
 
     /**
      * Takes suggested-accounts units out of the list arguments of a feed list call, in place, or
      * through a copy when the list can't change. Items are asked only while a unit class is known.
      */
-    public static void dropSuggested(Object[] args, String where) {
+    public static void dropSuggested(Object[] args, Object where) {
         if (unit == null || !FeatureSwitches.on(BfAbi.FEATURE_HIDE_SUGGESTED_ACCOUNTS)) {
             return;
         }
@@ -116,16 +119,24 @@ public final class SuggestionHooks {
             }
             @SuppressWarnings("unchecked")
             List<Object> list = (List<Object>) args[i];
-            List<Object> kept = new ArrayList<>(list.size());
-            for (Object item : list) {
+            int first = -1;
+            for (int j = 0, n = list.size(); j < n && first < 0; j++) {
+                if (suggested(list.get(j))) {
+                    first = j;
+                }
+            }
+            if (first < 0) {
+                continue;
+            }
+            List<Object> kept = new ArrayList<>(list.size() - 1);
+            kept.addAll(list.subList(0, first));
+            for (int j = first + 1, n = list.size(); j < n; j++) {
+                Object item = list.get(j);
                 if (!suggested(item)) {
                     kept.add(item);
                 }
             }
             int removed = list.size() - kept.size();
-            if (removed == 0) {
-                continue;
-            }
             try {
                 list.clear();
                 list.addAll(kept);
@@ -137,14 +148,28 @@ public final class SuggestionHooks {
         }
     }
 
-    /** Suggested threads: the replies response's lists that hold only related threads are emptied. */
-    private static void installRelatedThreads(Policy current, ClassLoader classLoader) {
+    /**
+     * Suggested threads: the replies response's lists that hold only related threads are emptied.
+     * At attach the types are looked up by name; a renamed one waits for the bridge.
+     */
+    private static void installRelatedThreads(Policy current, DexKitBridge bridge, ClassLoader classLoader) {
         if (repliesHooked) {
             return;
         }
+        PandoTree.use(current);
         try {
-            Class<?> response = Class.forName(current.featureString(BfAbi.FS_REPLIES_RESPONSE), false, classLoader);
-            Class<?> related = Class.forName(current.featureString(BfAbi.FS_RELATED_THREAD), false, classLoader);
+            Class<?> response = SchemaTypes.find(current, bridge, classLoader,
+                    BfAbi.FS_REPLIES_RESPONSE, BfAbi.FS_REPLIES_KEYS, false);
+            Class<?> related = SchemaTypes.find(current, bridge, classLoader,
+                    BfAbi.FS_RELATED_THREAD, BfAbi.FS_RELATED_KEYS, true);
+            Class<?> reply = SchemaTypes.find(current, bridge, classLoader,
+                    BfAbi.FS_REPLY_TYPE, BfAbi.FS_REPLY_KEYS, true);
+            if (response == null || related == null || reply == null) {
+                if (bridge != null) {
+                    ModuleLog.log("Suggested threads filter not installed: a replies type was not found");
+                }
+                return;
+            }
             List<Field> lists = new ArrayList<>();
             for (Field field : response.getDeclaredFields()) {
                 if (List.class.isAssignableFrom(field.getType()) && !Modifier.isStatic(field.getModifiers())) {
@@ -157,7 +182,7 @@ public final class SuggestionHooks {
                 ModuleRuntime.hook(constructor, constructor.toGenericString() + "#relatedThreads", chain -> {
                     Object answer = chain.proceed();
                     emptyRelated(current, chain.getThisObject(), lists, related);
-                    CommentFilter.filter(current, chain.getThisObject(), lists);
+                    CommentFilter.filter(current, chain.getThisObject(), lists, reply);
                     return answer;
                 });
             }

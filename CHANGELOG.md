@@ -26,6 +26,15 @@
   (OP 0x2C rules 21 to 26). Ported from HushThreads' findings (GPL-3.0). A
   photo, a video, a carousel, a mixed carousel and a quote post save seen on
   a device.
+- No Threads name is hardcoded in a hook: the replies response, reply and
+  related-thread schema classes fall back to their JSON parsers, found by
+  their keys (OP 0x27 strings 52 to 54, OP 0x2C rule 27), and the icon names
+  moved from the host into the core (strings 55 and 56).
+- Settings row, analytics, links, screenshots, swipe to Search and the
+  Download row join the per-build discovery cache: on Threads 458 the
+  background DexKit pass after initialization dropped from about 2.3 s to
+  13 ms on a warm start. Hot hook paths skip core calls, copies and
+  reflection whose answer is already known.
 - Disable video autoplay, off by default: every player start but the
   full-screen viewer's is held (OP 0x2C rules 14 and 15).
 - Where discovery found a hook is kept per Threads build (rule 13), so the

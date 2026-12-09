@@ -5,8 +5,14 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.os.Build;
 
+import java.lang.reflect.AccessibleObject;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Executable;
+import java.lang.reflect.Field;
+import java.lang.reflect.Member;
 import java.lang.reflect.Method;
+import my.github.MrxSiN.threadshideads.bridge.BfAbi;
+import my.github.MrxSiN.threadshideads.bridge.Policy;
 
 /**
  * What feature discovery found, kept for the next start so hooks that must act before the first
@@ -92,6 +98,76 @@ final class FoundCache {
             // A stale entry resolves to nothing; discovery runs instead.
         }
         return null;
+    }
+
+    private static final String MEMBERS = ";";
+    private static final String FIELD = "F";
+    private static final String CONSTRUCTOR = "C";
+    private static final String METHOD = "M";
+
+    /** Methods, constructors and fields as one entry, in order. */
+    static String describe(Member... members) {
+        StringBuilder text = new StringBuilder();
+        for (Member member : members) {
+            if (text.length() > 0) {
+                text.append(MEMBERS);
+            }
+            String kind = member instanceof Field ? FIELD : member instanceof Constructor ? CONSTRUCTOR : METHOD;
+            text.append(kind).append(SEPARATOR).append(member.getDeclaringClass().getName())
+                    .append(SEPARATOR).append(member.getName()).append(SEPARATOR);
+            if (member instanceof Executable) {
+                Class<?>[] types = ((Executable) member).getParameterTypes();
+                for (int i = 0; i < types.length; i++) {
+                    text.append(i == 0 ? "" : LIST).append(types[i].getName());
+                }
+            }
+        }
+        return text.toString();
+    }
+
+    /**
+     * The members kept under {@code key} for this build of Threads, accessible, when every one still
+     * resolves and the core takes them (FR_FOUND_CACHE); null otherwise, and discovery runs.
+     */
+    static Member[] members(Policy policy, String key, ClassLoader classLoader) {
+        String entry = get(key);
+        Member[] members = entry == null ? null : resolveAll(entry, classLoader);
+        return policy.featureRule(BfAbi.FR_FOUND_CACHE, current(), members != null ? 1 : 0) ? members : null;
+    }
+
+    private static Member[] resolveAll(String entry, ClassLoader classLoader) {
+        try {
+            String[] parts = entry.split(MEMBERS);
+            Member[] members = new Member[parts.length];
+            for (int i = 0; i < parts.length; i++) {
+                String[] p = parts[i].split("\\" + SEPARATOR, -1);
+                Class<?> owner = Class.forName(p[1], false, classLoader);
+                String[] names = p[3].isEmpty() ? new String[0] : p[3].split(LIST);
+                if (FIELD.equals(p[0])) {
+                    members[i] = owner.getDeclaredField(p[2]);
+                } else if (CONSTRUCTOR.equals(p[0])) {
+                    for (Constructor<?> constructor : owner.getDeclaredConstructors()) {
+                        if (sameTypes(constructor, names)) {
+                            members[i] = constructor;
+                        }
+                    }
+                } else {
+                    for (Method method : owner.getDeclaredMethods()) {
+                        if (method.getName().equals(p[2]) && sameTypes(method, names)) {
+                            members[i] = method;
+                        }
+                    }
+                }
+                if (members[i] == null) {
+                    return null;
+                }
+                ((AccessibleObject) members[i]).setAccessible(true);
+            }
+            return members;
+        } catch (Throwable ignored) {
+            // A stale entry resolves to nothing; discovery runs instead.
+            return null;
+        }
     }
 
     static Class<?> type(String entry, ClassLoader classLoader) {

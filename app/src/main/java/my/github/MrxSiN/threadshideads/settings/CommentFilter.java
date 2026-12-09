@@ -25,13 +25,11 @@ final class CommentFilter {
     }
 
     /** Takes spam replies out of the response's reply lists, in place or through a copy. */
-    static void filter(Policy policy, Object response, List<Field> lists) {
+    static void filter(Policy policy, Object response, List<Field> lists, Class<?> reply) {
         if (!FeatureSwitches.on(BfAbi.FEATURE_COMMENT_FILTER)) {
             return;
         }
         try {
-            ClassLoader loader = response.getClass().getClassLoader();
-            Class<?> reply = Class.forName(policy.featureString(BfAbi.FS_REPLY_TYPE), false, loader);
             List<String> words = words();
             for (Field field : lists) {
                 List<?> list = (List<?>) field.get(response);
@@ -59,8 +57,8 @@ final class CommentFilter {
     private static boolean spam(Policy policy, Object reply, List<String> words) throws ReflectiveOperationException {
         // ponytail: judges a reply by its own post only; its nested replies stay with it, since
         // taking a match out of the middle of a thread would need writing into Threads' own model.
-        List<Object> trees = trees(reply);
-        for (Object tree : trees.subList(0, Math.min(1, trees.size()))) {
+        Object tree = firstTree(reply);
+        if (tree != null) {
             String text = text(policy, tree);
             String lower = text == null ? "" : text.toLowerCase(Locale.ROOT);
             int link = lower.contains(policy.featureString(BfAbi.FS_LINK_SCHEME))
@@ -83,9 +81,8 @@ final class CommentFilter {
         return false;
     }
 
-    /** The Pando trees of a reply's posts: each of its items holds a post that holds its tree. */
-    private static List<Object> trees(Object reply) throws IllegalAccessException {
-        List<Object> trees = new ArrayList<>();
+    /** The Pando tree of a reply's own post: its first item holding a post that holds a tree. */
+    private static Object firstTree(Object reply) throws IllegalAccessException {
         for (Field field : PandoTree.fields(reply.getClass())) {
             Object value = field.get(reply);
             if (!(value instanceof List)) {
@@ -94,11 +91,11 @@ final class CommentFilter {
             for (Object item : (List<?>) value) {
                 Object tree = item == null ? null : PandoTree.postTree(item);
                 if (tree != null) {
-                    trees.add(tree);
+                    return tree;
                 }
             }
         }
-        return trees;
+        return null;
     }
 
     private static String text(Policy policy, Object tree) throws ReflectiveOperationException {

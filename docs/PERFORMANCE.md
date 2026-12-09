@@ -123,7 +123,13 @@ not been repeated for 2.0.0.
 | `libthreadsbf` load + core creation + limits/names | < 10 ms (load-package) |
 | Attach → initialization complete (DexKit, 38 + 28 hooks) | ≈ 200 ms, as legacy |
 
-DexKit and broad reflection run only during initialization; steady-state
+| Background feature discovery after initialization, first start of a build | ≈ 2.3 s (MEASURED, Threads 458) |
+| The same, later starts, from the per-build cache | ≈ 13 ms (MEASURED, Threads 458) |
+
+Feature discovery (settings row, analytics, links, screenshots, swipe to
+Search, Download row, display switches, suggested unit) keeps what it found per
+Threads build (`FoundCache`, core rule `FOUND_CACHE`); a stale entry that no
+longer resolves falls back to DexKit. DexKit and broad reflection run only during initialization; steady-state
 filtering uses per-class memos, cached field lists and per-tree verdicts.
 
 ## Size

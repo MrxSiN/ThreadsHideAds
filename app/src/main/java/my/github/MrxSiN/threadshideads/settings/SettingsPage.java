@@ -27,6 +27,8 @@ import android.widget.TextView;
 import java.util.List;
 
 import my.github.MrxSiN.threadshideads.bridge.BfAbi;
+import my.github.MrxSiN.threadshideads.bridge.Policy;
+import my.github.MrxSiN.threadshideads.core.Core;
 
 /**
  * The module's settings page, opened from its row in Threads' settings. Drawn
@@ -142,8 +144,9 @@ final class SettingsPage {
         bar.setPadding(dp(context, 6), 0, dp(context, 16), 0);
 
         ImageView back = new ImageView(context);
-        Drawable arrow = threadsDrawable(context, "arrow_left_wght400_outline_24",
-                "threads_icons_cotton_chevron_left_outline_24");
+        Policy policy = Core.policy();
+        String backIcons = policy == null ? null : policy.featureString(BfAbi.FS_BACK_ICONS);
+        Drawable arrow = backIcons == null ? null : threadsDrawable(context, backIcons.split(" "));
         if (arrow != null) {
             arrow.setTint(palette.text);
             back.setImageDrawable(arrow);

@@ -49,7 +49,7 @@ public final class FeedModelHooks {
 
         ModuleRuntime.hook(method, id, chain -> {
             Object[] args = chain.getArgs().toArray();
-            SuggestionHooks.dropSuggested(args, method.toString());
+            SuggestionHooks.dropSuggested(args, method);
             ChainCallFrame frame = new ChainCallFrame(args, parameterTypes, returnType);
             before(method, frame);
             try {

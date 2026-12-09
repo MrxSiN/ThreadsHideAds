@@ -1,6 +1,7 @@
 package my.github.MrxSiN.threadshideads.settings;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.res.Configuration;
@@ -16,10 +17,14 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsetsController;
+import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+
+import java.util.List;
 
 import my.github.MrxSiN.threadshideads.bridge.BfAbi;
 
@@ -59,6 +64,9 @@ final class SettingsPage {
                             "Strips tracking from links you open and share, and skips Threads' link redirect."},
                     new Object[] {BfAbi.FEATURE_SCREENSHOT_DETECTION, "Block screenshot detection",
                             "Threads isn't told when you take a screenshot."}},
+            {"Replies",
+                    new Object[] {BfAbi.FEATURE_COMMENT_FILTER, "Comment spam filter",
+                            "Hides replies with links, and replies with any of your filter words."}},
             {"Links",
                     new Object[] {BfAbi.FEATURE_OPEN_LINKS_EXTERNALLY, "Open links externally",
                             "Links open in your browser. Threads, Instagram and Facebook links stay in Threads."}},
@@ -98,6 +106,9 @@ final class SettingsPage {
             for (int i = 1; i < section.length; i++) {
                 Object[] feature = (Object[]) section[i];
                 list.addView(row(activity, palette, (Integer) feature[0], (String) feature[1], (String) feature[2]));
+                if ((Integer) feature[0] == BfAbi.FEATURE_COMMENT_FILTER) {
+                    list.addView(wordsRow(activity, palette));
+                }
             }
         }
         ScrollView scroll = new ScrollView(activity);
@@ -193,6 +204,52 @@ final class SettingsPage {
         row.addView(toggle, params);
         row.setOnClickListener(v -> toggle.setChecked(!toggle.isChecked(), true));
         return row;
+    }
+
+    /** The comment filter's words: a row that shows them and opens a box to change them. */
+    private static View wordsRow(Context context, Palette palette) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setMinimumHeight(dp(context, 56));
+        row.setPadding(dp(context, 16), dp(context, 12), dp(context, 16), dp(context, 12));
+        row.setBackground(ripple(context));
+        TextView title = new TextView(context);
+        title.setText("Filter words");
+        title.setTextColor(palette.text);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        row.addView(title);
+        TextView detail = new TextView(context);
+        detail.setTextColor(palette.secondary);
+        detail.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        detail.setPadding(0, dp(context, 2), 0, 0);
+        showWords(detail);
+        row.addView(detail);
+        row.setOnClickListener(v -> {
+            EditText box = new EditText(context);
+            box.setText(FeatureSwitches.text(CommentFilter.WORDS));
+            box.setHint("crypto, giveaway, DM me");
+            box.setMinLines(3);
+            box.setGravity(Gravity.TOP | Gravity.START);
+            FrameLayout frame = new FrameLayout(context);
+            frame.setPadding(dp(context, 20), dp(context, 8), dp(context, 20), 0);
+            frame.addView(box);
+            new AlertDialog.Builder(context)
+                    .setTitle("Filter words")
+                    .setMessage("Replies that contain any of these are hidden. Separate them with commas or new lines.")
+                    .setView(frame)
+                    .setPositiveButton("Save", (dialog, which) -> {
+                        FeatureSwitches.setText(CommentFilter.WORDS, box.getText().toString().trim());
+                        showWords(detail);
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        });
+        return row;
+    }
+
+    private static void showWords(TextView detail) {
+        List<String> words = CommentFilter.words();
+        detail.setText(words.isEmpty() ? "None yet. Tap to add words." : String.join(", ", words));
     }
 
     private static Drawable threadsDrawable(Context context, String... names) {

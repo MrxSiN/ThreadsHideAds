@@ -218,6 +218,13 @@ public final class BfAbi {
     public static final int FS_SUGGESTED_USERS_MODEL = 28;
     public static final int FS_REPLIES_RESPONSE = 29;
     public static final int FS_RELATED_THREAD = 30;
+    public static final int FS_REPLY_TYPE = 31;
+    public static final int FS_CAPTION = 32;
+    public static final int FS_CAPTION_TEXT = 33;
+    public static final int FS_POST_INFO = 34;
+    public static final int FS_LINK_PREVIEW = 35;
+    public static final int FS_LINK_SCHEME = 36;
+    public static final int FS_LINK_WWW = 37;
     public static final int FR_LINK_LAUNCHER = 0;
     public static final int FR_LINK_OUTSIDE = 1;
     public static final int FR_LINK_UNWRAP = 2;
@@ -237,4 +244,6 @@ public final class BfAbi {
     public static final int FR_SUGGESTED_UNIT = 16;
     public static final int FR_HIDE_SUGGESTED = 17;
     public static final int FR_HIDE_RELATED = 18;
+    public static final int FR_SPAM_LINK = 19;
+    public static final int FR_SPAM_WORD = 20;
 }

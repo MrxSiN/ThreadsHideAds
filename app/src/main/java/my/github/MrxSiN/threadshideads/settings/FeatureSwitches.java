@@ -63,6 +63,19 @@ public final class FeatureSwitches {
         return fresh;
     }
 
+    /** A text setting, such as the comment filter's words; empty when unset. */
+    public static String text(String key) {
+        SharedPreferences store = preferences;
+        return store == null ? "" : store.getString(key, "");
+    }
+
+    public static void setText(String key, String value) {
+        SharedPreferences store = preferences;
+        if (store != null) {
+            store.edit().putString(key, value).apply();
+        }
+    }
+
     private static final java.util.Set<String> ACTED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /** Logs the first time a feature hook changes what Threads does, once per process. */

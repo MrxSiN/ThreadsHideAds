@@ -27,7 +27,8 @@ import my.github.MrxSiN.threadshideads.core.ModuleRuntime;
 import my.github.MrxSiN.threadshideads.core.ModuleStats;
 
 /**
- * Suggested accounts in the feed and suggested threads under replies. Every suggested-accounts
+ * Suggested accounts in the feed and suggested threads under replies; the replies response hook
+ * also runs the comment spam filter ({@link CommentFilter}). Every suggested-accounts
  * unit Threads puts in a feed list is one class built from its suggested-users model; the related
  * threads come in the replies response as a list of related-thread entries. The core decides
  * (OP_FEATURE_RULE); this class finds the places and removes what the core says to.
@@ -156,6 +157,7 @@ public final class SuggestionHooks {
                 ModuleRuntime.hook(constructor, constructor.toGenericString() + "#relatedThreads", chain -> {
                     Object answer = chain.proceed();
                     emptyRelated(current, chain.getThisObject(), lists, related);
+                    CommentFilter.filter(current, chain.getThisObject(), lists);
                     return answer;
                 });
             }

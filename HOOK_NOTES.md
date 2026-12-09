@@ -531,3 +531,25 @@ tap opens (EXECUTED). The hook clears `play` unless the screen is the viewer.
   list held `Thread` entries and both other lists were empty, so the server
   sent no related threads and removal is NOT RUN. The older posts Threads
   shows under a post's replies did not come through this response.
+
+## Threads 458.0.0.54.164: comment spam filter
+
+- Path: the replies list of `TextAppRepliesResponse` holds
+  `com.instagram.api.schemas.Thread` entries (`ThreadIntf`). Each has a list of
+  thread items; an item holds its post (`X.007H`), and the post holds the
+  post's Pando tree. Both fields are declared as interfaces, so the path is
+  found from the values (the first field whose value has a Pando read method)
+  and kept per item class.
+- Reads: a live tree (`LiveTreeJNI`) is read with
+  `getOptionalTreeValueByHashCode(int, Class)` and
+  `getOptionalStringValueByHashCode(int)`, keyed by `String.hashCode()` of the
+  field name; a snapshot `TreeJNI` is read by name. Text is `caption` ->
+  `text`; a link is `://` or `www.` in the text, or a `text_post_app_info` ->
+  `link_preview_attachment` child.
+- Only a reply's first item, its own post, is judged; a removed reply takes
+  its nested replies with it. Removal sets the list field to a new list.
+- Words match as case-insensitive substrings, so `tak` also matches `takut`.
+- Device run 2026-12-09 (EXECUTED, before the first-post-only change): with
+  the switch on and the word `tak`, the log showed `spam replies removed` and
+  the reply "tak sirap, teh o ekkk" was gone; captions read correctly.
+  First-post-only on screen and the link path: NOT RUN (device not connected).

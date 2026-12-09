@@ -56,6 +56,15 @@ final class SettingsPage {
             {"Links",
                     new Object[] {BfAbi.FEATURE_OPEN_LINKS_EXTERNALLY, "Open links externally",
                             "Links open in your browser. Threads, Instagram and Facebook links stay in Threads."}},
+            {"Display",
+                    new Object[] {BfAbi.FEATURE_PURE_BLACK, "Pure black dark mode",
+                            "Dark mode's background is black instead of dark grey."},
+                    new Object[] {BfAbi.FEATURE_EXACT_TIMESTAMPS, "Exact post timestamps",
+                            "Posts show the date and time they went up instead of 3h or 2d."},
+                    new Object[] {BfAbi.FEATURE_MAX_IMAGE_QUALITY, "Maximum image quality",
+                            "Photos load in the largest size Threads has."},
+                    new Object[] {BfAbi.FEATURE_HIDE_GHOST_BUBBLES, "Hide ghost-post bubbles",
+                            "Hides the row of ghost post bubbles at the top of your feed."}},
     };
 
     private SettingsPage() {

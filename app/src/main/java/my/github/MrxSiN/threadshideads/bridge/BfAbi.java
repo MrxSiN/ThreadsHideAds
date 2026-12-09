@@ -207,6 +207,12 @@ public final class BfAbi {
     public static final int FS_SCREENSHOT_PARSE_FAIL = 17;
     public static final int FS_PAGE_FEED = 18;
     public static final int FS_PAGE_SEARCH = 19;
+    public static final int FS_DATE_FROM_MILLIS = 20;
+    public static final int FS_IMAGE_URL = 21;
+    public static final int FS_IMAGE_TARGET_WIDTH = 22;
+    public static final int FS_DARK_BACKGROUND = 23;
+    public static final int FS_PURE_BLACK = 24;
+    public static final int FS_GHOST_TRAY_KEY = 25;
     public static final int FR_LINK_LAUNCHER = 0;
     public static final int FR_LINK_OUTSIDE = 1;
     public static final int FR_LINK_UNWRAP = 2;
@@ -215,4 +221,10 @@ public final class BfAbi {
     public static final int FR_POST_LINK_PARSER = 5;
     public static final int FR_SCREENSHOT = 6;
     public static final int FR_SWIPE_SEARCH = 7;
+    public static final int FR_EXACT_TIME = 8;
+    public static final int FR_IMAGE_CHOOSER = 9;
+    public static final int FR_PURE_BLACK_SCHEME = 10;
+    public static final int FR_PURE_BLACK_COLOR = 11;
+    public static final int FR_GHOST_TRAY = 12;
+    public static final int FR_FOUND_CACHE = 13;
 }

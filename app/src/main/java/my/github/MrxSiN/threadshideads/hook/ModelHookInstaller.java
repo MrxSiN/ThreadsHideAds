@@ -18,6 +18,7 @@ import my.github.MrxSiN.threadshideads.discovery.FeedCacheLocator;
 import my.github.MrxSiN.threadshideads.settings.FeatureSwitches;
 import my.github.MrxSiN.threadshideads.settings.ControlHooks;
 import my.github.MrxSiN.threadshideads.settings.LinkHooks;
+import my.github.MrxSiN.threadshideads.settings.LookHooks;
 import my.github.MrxSiN.threadshideads.settings.PrivacyHooks;
 import my.github.MrxSiN.threadshideads.settings.SettingsRowHooks;
 
@@ -133,6 +134,8 @@ public final class ModelHookInstaller {
         if (FEATURES_STARTED.compareAndSet(false, true)) {
             PrivacyHooks.installAdId(policy, classLoader);
             ControlHooks.installScreenCaptureCallback();
+            LookHooks.installPureBlackWindow(policy);
+            LookHooks.installFound(policy, context, classLoader);
         }
         FeedModelHooks hooks = new FeedModelHooks(policy);
         DexKitBridge bridge = null;
@@ -258,6 +261,10 @@ public final class ModelHookInstaller {
                 LinkHooks.installPostLinks(policy, bridge, classLoader);
                 ControlHooks.installScreenshots(policy, bridge, classLoader);
                 ControlHooks.installSwipeSearch(policy, bridge, classLoader);
+                LookHooks.installExactTimes(policy, bridge, classLoader);
+                LookHooks.installImageQuality(policy, bridge, classLoader);
+                LookHooks.installPureBlack(policy, bridge, classLoader);
+                LookHooks.installGhostTray(policy, bridge, classLoader);
             }
         };
     }

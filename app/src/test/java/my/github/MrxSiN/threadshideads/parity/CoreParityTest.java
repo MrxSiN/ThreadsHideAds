@@ -409,7 +409,7 @@ public class CoreParityTest {
         assertEquals("https://graph.facebook.com/logging_client_events",
                 policy.featureString(BfAbi.FS_DEFAULT_ANALYTICS_ADDRESS));
         assertEquals("https://127.0.0.1:1/", policy.featureString(BfAbi.FS_CLOSED_ADDRESS));
-        assertEquals(null, policy.featureString(20));
+        assertEquals(null, policy.featureString(26));
         assertEquals(null, policy.featureString(255));
 
         assertTrue(policy.adIdResult(AdIdInfo.class));
@@ -438,7 +438,7 @@ public class CoreParityTest {
         assertEquals("'%screenshot%'", policy.featureString(BfAbi.FS_SCREENSHOT_QUERY));
         assertEquals("SEARCH", policy.featureString(BfAbi.FS_PAGE_SEARCH));
         assertEquals("FEED", policy.featureString(BfAbi.FS_PAGE_FEED));
-        assertEquals(null, policy.featureString(20));
+        assertEquals(null, policy.featureString(26));
 
         // Each rule answers only its exact pattern; ambiguity installs nothing.
         assertTrue(policy.featureRule(BfAbi.FR_LINK_LAUNCHER, 1, 1, 1, 1));
@@ -450,7 +450,7 @@ public class CoreParityTest {
         assertEquals(false, policy.featureRule(BfAbi.FR_SCREENSHOT, 2, 1));
         assertTrue(policy.featureRule(BfAbi.FR_SWIPE_SEARCH, 1, 1, 1));
         assertEquals(false, policy.featureRule(BfAbi.FR_SWIPE_SEARCH, 1, 0, 1));
-        assertEquals(false, policy.featureRule(8, 1, 1));
+        assertEquals(false, policy.featureRule(14, 1, 1));
         assertEquals(false, policy.featureRule(255));
 
         my.github.MrxSiN.threadshideads.settings.LinkCleanerProbe probe =
@@ -471,6 +471,35 @@ public class CoreParityTest {
         static String TAG;
         public String id;
         public boolean limited;
+    }
+
+    @Test
+    public void batchThreeStringsAndRules() throws Exception {
+        Policy policy = TestCore.policy();
+        assertEquals("Ljava/util/Date;-><init>(J)V", policy.featureString(BfAbi.FS_DATE_FROM_MILLIS));
+        assertEquals("com.instagram.common.typedurl.ImageUrl", policy.featureString(BfAbi.FS_IMAGE_URL));
+        assertEquals("16384", policy.featureString(BfAbi.FS_IMAGE_TARGET_WIDTH));
+        assertEquals("ff101010", policy.featureString(BfAbi.FS_DARK_BACKGROUND));
+        assertEquals("ff000000", policy.featureString(BfAbi.FS_PURE_BLACK));
+        assertEquals("ghost_post_feed_tray", policy.featureString(BfAbi.FS_GHOST_TRAY_KEY));
+
+        assertTrue(policy.featureRule(BfAbi.FR_EXACT_TIME, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_EXACT_TIME, 2, 0));
+        assertTrue(policy.featureRule(BfAbi.FR_IMAGE_CHOOSER, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_IMAGE_CHOOSER, 1, 0));
+        assertTrue(policy.featureRule(BfAbi.FR_PURE_BLACK_SCHEME, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_PURE_BLACK_SCHEME, 2));
+        // Only a dark scheme's dark background turns black, and only while the switch is on.
+        assertTrue(policy.featureRule(BfAbi.FR_PURE_BLACK_COLOR, 1, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_PURE_BLACK_COLOR, 1, 1, 0));
+        assertEquals(false, policy.featureRule(BfAbi.FR_PURE_BLACK_COLOR, 0, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_PURE_BLACK_COLOR, 1, 0, 1));
+        assertTrue(policy.featureRule(BfAbi.FR_GHOST_TRAY, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_GHOST_TRAY, 1, 2));
+        // A kept place is used only for the build it was found in, and only when it still resolves.
+        assertTrue(policy.featureRule(BfAbi.FR_FOUND_CACHE, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_FOUND_CACHE, 0, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_FOUND_CACHE, 1, 0));
     }
 
     @SuppressWarnings("unused")

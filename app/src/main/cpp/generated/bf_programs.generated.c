@@ -10469,6 +10469,325 @@ BF_PROGRAM(core)
                 p[99] = 0;
                 break;
             }
+            case 20: {
+                p[96] = 0;
+                p[99] = 1;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                BF_OUT(io, p[99]);
+                p[66] += 128;
+                BF_OUT(io, p[66]);
+                p[66] += 128;
+                BF_OUT(io, p[99]);
+                p[99] = 28;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                BF_OUT(io, p[99]);
+                BF_OUT(io, p[70]);
+                BF_OUT(io, p[71]);
+                p[99] = 76;
+                BF_OUT(io, p[99]);
+                p[99] = 106;
+                BF_OUT(io, p[99]);
+                p[99] = 97;
+                BF_OUT(io, p[99]);
+                p[99] = 118;
+                BF_OUT(io, p[99]);
+                p[99] = 97;
+                BF_OUT(io, p[99]);
+                p[99] = 47;
+                BF_OUT(io, p[99]);
+                p[99] = 117;
+                BF_OUT(io, p[99]);
+                p[99] = 116;
+                BF_OUT(io, p[99]);
+                p[99] = 105;
+                BF_OUT(io, p[99]);
+                p[99] = 108;
+                BF_OUT(io, p[99]);
+                p[99] = 47;
+                BF_OUT(io, p[99]);
+                p[99] = 68;
+                BF_OUT(io, p[99]);
+                p[99] = 97;
+                BF_OUT(io, p[99]);
+                p[99] = 116;
+                BF_OUT(io, p[99]);
+                p[99] = 101;
+                BF_OUT(io, p[99]);
+                p[99] = 59;
+                BF_OUT(io, p[99]);
+                p[99] = 45;
+                BF_OUT(io, p[99]);
+                p[99] = 62;
+                BF_OUT(io, p[99]);
+                p[99] = 60;
+                BF_OUT(io, p[99]);
+                p[99] = 105;
+                BF_OUT(io, p[99]);
+                p[99] = 110;
+                BF_OUT(io, p[99]);
+                p[99] = 105;
+                BF_OUT(io, p[99]);
+                p[99] = 116;
+                BF_OUT(io, p[99]);
+                p[99] = 62;
+                BF_OUT(io, p[99]);
+                p[99] = 40;
+                BF_OUT(io, p[99]);
+                p[99] = 74;
+                BF_OUT(io, p[99]);
+                p[99] = 41;
+                BF_OUT(io, p[99]);
+                p[99] = 86;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                break;
+            }
+            case 21: {
+                p[96] = 0;
+                p[99] = 1;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                BF_OUT(io, p[99]);
+                p[66] += 128;
+                BF_OUT(io, p[66]);
+                p[66] += 128;
+                BF_OUT(io, p[99]);
+                p[99] = 38;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                BF_OUT(io, p[99]);
+                BF_OUT(io, p[70]);
+                BF_OUT(io, p[71]);
+                p[99] = 99;
+                BF_OUT(io, p[99]);
+                p[99] = 111;
+                BF_OUT(io, p[99]);
+                p[99] = 109;
+                BF_OUT(io, p[99]);
+                p[99] = 46;
+                BF_OUT(io, p[99]);
+                p[99] = 105;
+                BF_OUT(io, p[99]);
+                p[99] = 110;
+                BF_OUT(io, p[99]);
+                p[99] = 115;
+                BF_OUT(io, p[99]);
+                p[99] = 116;
+                BF_OUT(io, p[99]);
+                p[99] = 97;
+                BF_OUT(io, p[99]);
+                p[99] = 103;
+                BF_OUT(io, p[99]);
+                p[99] = 114;
+                BF_OUT(io, p[99]);
+                p[99] = 97;
+                BF_OUT(io, p[99]);
+                p[99] = 109;
+                BF_OUT(io, p[99]);
+                p[99] = 46;
+                BF_OUT(io, p[99]);
+                p[99] = 99;
+                BF_OUT(io, p[99]);
+                p[99] = 111;
+                BF_OUT(io, p[99]);
+                p[99] = 109;
+                BF_OUT(io, p[99]);
+                BF_OUT(io, p[99]);
+                p[99] = 111;
+                BF_OUT(io, p[99]);
+                p[99] = 110;
+                BF_OUT(io, p[99]);
+                p[99] = 46;
+                BF_OUT(io, p[99]);
+                p[99] = 116;
+                BF_OUT(io, p[99]);
+                p[99] = 121;
+                BF_OUT(io, p[99]);
+                p[99] = 112;
+                BF_OUT(io, p[99]);
+                p[99] = 101;
+                BF_OUT(io, p[99]);
+                p[99] = 100;
+                BF_OUT(io, p[99]);
+                p[99] = 117;
+                BF_OUT(io, p[99]);
+                p[99] = 114;
+                BF_OUT(io, p[99]);
+                p[99] = 108;
+                BF_OUT(io, p[99]);
+                p[99] = 46;
+                BF_OUT(io, p[99]);
+                p[99] = 73;
+                BF_OUT(io, p[99]);
+                p[99] = 109;
+                BF_OUT(io, p[99]);
+                p[99] = 97;
+                BF_OUT(io, p[99]);
+                p[99] = 103;
+                BF_OUT(io, p[99]);
+                p[99] = 101;
+                BF_OUT(io, p[99]);
+                p[99] = 85;
+                BF_OUT(io, p[99]);
+                p[99] = 114;
+                BF_OUT(io, p[99]);
+                p[99] = 108;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                break;
+            }
+            case 22: {
+                p[96] = 0;
+                p[99] = 1;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                BF_OUT(io, p[99]);
+                p[66] += 128;
+                BF_OUT(io, p[66]);
+                p[66] += 128;
+                BF_OUT(io, p[99]);
+                p[99] = 5;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                BF_OUT(io, p[99]);
+                BF_OUT(io, p[70]);
+                BF_OUT(io, p[71]);
+                p[99] = 49;
+                BF_OUT(io, p[99]);
+                p[99] = 54;
+                BF_OUT(io, p[99]);
+                p[99] = 51;
+                BF_OUT(io, p[99]);
+                p[99] = 56;
+                BF_OUT(io, p[99]);
+                p[99] = 52;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                break;
+            }
+            case 23: {
+                p[96] = 0;
+                p[99] = 1;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                BF_OUT(io, p[99]);
+                p[66] += 128;
+                BF_OUT(io, p[66]);
+                p[66] += 128;
+                BF_OUT(io, p[99]);
+                p[99] = 8;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                BF_OUT(io, p[99]);
+                BF_OUT(io, p[70]);
+                BF_OUT(io, p[71]);
+                p[99] = 102;
+                BF_OUT(io, p[99]);
+                BF_OUT(io, p[99]);
+                p[99] = 49;
+                BF_OUT(io, p[99]);
+                p[99] = 48;
+                BF_OUT(io, p[99]);
+                p[99] = 49;
+                BF_OUT(io, p[99]);
+                p[99] = 48;
+                BF_OUT(io, p[99]);
+                p[99] = 49;
+                BF_OUT(io, p[99]);
+                p[99] = 48;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                break;
+            }
+            case 24: {
+                p[96] = 0;
+                p[99] = 1;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                BF_OUT(io, p[99]);
+                p[66] += 128;
+                BF_OUT(io, p[66]);
+                p[66] += 128;
+                BF_OUT(io, p[99]);
+                p[99] = 8;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                BF_OUT(io, p[99]);
+                BF_OUT(io, p[70]);
+                BF_OUT(io, p[71]);
+                p[99] = 102;
+                BF_OUT(io, p[99]);
+                BF_OUT(io, p[99]);
+                p[99] = 48;
+                BF_OUT(io, p[99]);
+                BF_OUT(io, p[99]);
+                BF_OUT(io, p[99]);
+                BF_OUT(io, p[99]);
+                BF_OUT(io, p[99]);
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                break;
+            }
+            case 25: {
+                p[96] = 0;
+                p[99] = 1;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                BF_OUT(io, p[99]);
+                p[66] += 128;
+                BF_OUT(io, p[66]);
+                p[66] += 128;
+                BF_OUT(io, p[99]);
+                p[99] = 20;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                BF_OUT(io, p[99]);
+                BF_OUT(io, p[70]);
+                BF_OUT(io, p[71]);
+                p[99] = 103;
+                BF_OUT(io, p[99]);
+                p[99] = 104;
+                BF_OUT(io, p[99]);
+                p[99] = 111;
+                BF_OUT(io, p[99]);
+                p[99] = 115;
+                BF_OUT(io, p[99]);
+                p[99] = 116;
+                BF_OUT(io, p[99]);
+                p[99] = 95;
+                BF_OUT(io, p[99]);
+                p[99] = 112;
+                BF_OUT(io, p[99]);
+                p[99] = 111;
+                BF_OUT(io, p[99]);
+                p[99] = 115;
+                BF_OUT(io, p[99]);
+                p[99] = 116;
+                BF_OUT(io, p[99]);
+                p[99] = 95;
+                BF_OUT(io, p[99]);
+                p[99] = 102;
+                BF_OUT(io, p[99]);
+                p[99] = 101;
+                BF_OUT(io, p[99]);
+                BF_OUT(io, p[99]);
+                p[99] = 100;
+                BF_OUT(io, p[99]);
+                p[99] = 95;
+                BF_OUT(io, p[99]);
+                p[99] = 116;
+                BF_OUT(io, p[99]);
+                p[99] = 114;
+                BF_OUT(io, p[99]);
+                p[99] = 97;
+                BF_OUT(io, p[99]);
+                p[99] = 121;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                break;
+            }
             }
             if (p[96]) {
                 p[99] = 1;
@@ -10784,6 +11103,102 @@ BF_PROGRAM(core)
                 if (p[93]) {
                     p[97] = 0;
                     p[93] = 0;
+                }
+                break;
+            }
+            case 8: {
+                p[91] = BF_IN(io);
+                p[92] = BF_IN(io);
+                p[97] += 1;
+                p[91] += 255;
+                if (p[91]) {
+                    p[97] = 0;
+                    p[91] = 0;
+                }
+                p[92] += 255;
+                if (p[92]) {
+                    p[97] = 0;
+                    p[92] = 0;
+                }
+                break;
+            }
+            case 9: {
+                p[91] = BF_IN(io);
+                p[92] = BF_IN(io);
+                p[97] += 1;
+                p[91] += 255;
+                if (p[91]) {
+                    p[97] = 0;
+                    p[91] = 0;
+                }
+                p[92] += 255;
+                if (p[92]) {
+                    p[97] = 0;
+                    p[92] = 0;
+                }
+                break;
+            }
+            case 10: {
+                p[91] = BF_IN(io);
+                p[97] += 1;
+                p[91] += 255;
+                if (p[91]) {
+                    p[97] = 0;
+                    p[91] = 0;
+                }
+                break;
+            }
+            case 11: {
+                p[91] = BF_IN(io);
+                p[92] = BF_IN(io);
+                p[93] = BF_IN(io);
+                p[97] += 1;
+                p[91] += 255;
+                if (p[91]) {
+                    p[97] = 0;
+                    p[91] = 0;
+                }
+                p[92] += 255;
+                if (p[92]) {
+                    p[97] = 0;
+                    p[92] = 0;
+                }
+                p[93] += 255;
+                if (p[93]) {
+                    p[97] = 0;
+                    p[93] = 0;
+                }
+                break;
+            }
+            case 12: {
+                p[91] = BF_IN(io);
+                p[92] = BF_IN(io);
+                p[97] += 1;
+                p[91] += 255;
+                if (p[91]) {
+                    p[97] = 0;
+                    p[91] = 0;
+                }
+                p[92] += 255;
+                if (p[92]) {
+                    p[97] = 0;
+                    p[92] = 0;
+                }
+                break;
+            }
+            case 13: {
+                p[91] = BF_IN(io);
+                p[92] = BF_IN(io);
+                p[97] += 1;
+                p[91] += 255;
+                if (p[91]) {
+                    p[97] = 0;
+                    p[91] = 0;
+                }
+                p[92] += 255;
+                if (p[92]) {
+                    p[97] = 0;
+                    p[92] = 0;
                 }
                 break;
             }

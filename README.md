@@ -108,8 +108,12 @@ Threads' own row so it matches the page. It opens a page of switches:
 | Remove link tracking | off | Skips Threads' `l.threads.com` redirect and drops tracking keys (`fbclid`, `igsh`, …) from links you open and share. |
 | Block screenshot detection | off | Threads isn't told when you take a screenshot. |
 | Open links externally | off | Links open in your default browser; Threads, Instagram and Facebook links stay in Threads. |
+| Pure black dark mode | off | Dark mode's #101010 background is black. |
+| Exact post timestamps | off | Posts show their date and time instead of 3h or 2d. |
+| Maximum image quality | off | Photos load in the largest size Threads has. |
+| Hide ghost-post bubbles | off | Hides the row of ghost post bubbles at the top of the feed. |
 
-A switch applies to what Threads does next; restart Threads to be sure. The row's composables are found by shape; if
+A switch applies to what Threads does next; restart Threads to be sure. Where discovery found each hook is kept for the installed build of Threads, so from the second start the display switches act before the first screen draws. The row's composables are found by shape; if
 discovery is ambiguous the row is not added and the switches keep their defaults.
 
 ---

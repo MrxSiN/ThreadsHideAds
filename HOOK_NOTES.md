@@ -465,3 +465,35 @@ Evidence (2026-11-27, Pixel 8 Pro, debug build):
   tree accessor, so the warm-start timer likely comes from MobileConfig. Fetch
   reasons are the `X.03sz` enum (`WARM_START`, `AUTO_REFRESH`, ...);
   `MainFeedViewModel.DXO` handles user refreshes (gesture, logo tap).
+
+## Threads 458.0.0.54.164: display switches
+
+HushThreads (GPL-3.0, read at 457) finds these by Compose source notes such as
+`...PostHeaderTimestamp (PostTimestamp.kt:`. Threads 458 keeps none of those
+notes (no `.kt:` strings outside one handler), so each place is found by shape:
+
+- Exact times: the one static `(Context, double) -> String` that builds
+  `Date(long)` (`X.07eS.A00`).
+- Photo size: the one `(Integer, List, int) -> ImageUrl` chooser (`X.05kR.A02`);
+  it hands the width to a generic chooser that aims a twentieth past it.
+- Pure black: the color scheme class whose constructor takes 40 colors as longs
+  (`X.00hA`), built in one static initializer (dark and light) and in the theme.
+  Colors are packed ARGB << 32. The feed itself draws on the window, whose
+  night color `barcelona_window_background` is also #101010.
+- Ghost post row: the feed adds it as a lazy item keyed `ghost_post_feed_tray`
+  through `X.04lE.A00(Object, String, String, Function3)`.
+- Timing: feature discovery ends about 10 s after attach, after the first frame
+  has read the theme and formatted the first posts. Kept places
+  (`threadshideads_found`, dropped when the version or install time changes)
+  put the hooks in at attach from the second start.
+- Not found in 458 without notes: the like, repost, share and save buttons
+  (only reply keeps the tag `feed_post_ufi_reply_button`), the profile
+  header's ghost bubble, and the Instagram button, which is drawn behind the
+  fourth of seven boolean parameters of the header row next to the tag
+  `profile_screen_ig_app_switcher`; an entry hook cannot tell which one.
+- Device run 2026-12-09 (Pixel, debug build): EXECUTED. All four hooks
+  installed; on the second start they went in 0.04 s after attach. With the
+  switches on, the home feed's background read (0, 0, 0) on the first screen
+  (#101010 reads 14 in screenshots), post headers read "Dec 9, 2026 8:01 AM",
+  and the photo chooser was asked for the widest size. The ghost post row did
+  not show for this account in that run, so hiding it is NOT RUN.

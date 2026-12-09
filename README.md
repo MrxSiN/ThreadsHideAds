@@ -93,6 +93,21 @@ would become empty is left alone; the item that owns it is dropped one level up 
 
 </details>
 
+### Settings
+
+Threads' own **Settings** page gets a **Threads Hide Ads** row above *More settings*, drawn by
+Threads' own row so it matches the page. It opens a page of switches:
+
+| Switch | Default | What it does |
+|---|---|---|
+| Additional ad-cache hooks | on | Filters the one-item feed cache writes and inserts. |
+| Native ad detection | on | Also asks Threads' own ad check on Media. |
+| Remove advertising ID | on | Threads reads a zero advertising ID with ad tracking limited. |
+| Disable analytics | on | Threads' usage reports go to a closed local address. |
+
+A switch applies to what Threads does next; restart Threads to be sure. The row's composables are found by shape; if
+discovery is ambiguous the row is not added and the switches keep their defaults.
+
 ---
 
 ## Status

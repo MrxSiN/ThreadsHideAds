@@ -46,6 +46,27 @@ release 0043 `631bef2`; XAX `86aaa31`):
   host-owned tape, no Android ARM64 host-callback ABI). The native runtime and
   the Python AOT stay BLOCKED upstream; nothing moved to BBC + XAX yet.
 
+Re-checked 2026-12-09 on the toolchains' latest `main` (BBC `b1c7e0f`, pin XAX
+release 0052; XAX `b9108b7`), reading only (NOT RUN: no build against them):
+
+- XAX#47 and XAX#51 are closed. BBC builds the callback form
+  (`android-arm64-io`, `bfc_io_v1`, ADR-438) and a stateless JNI export
+  (`android-arm64-jni:<symbol>`, `native byte[] run(byte[])`, ADR-439). XAX
+  builds libxposed JVM modules (`android-libxposed-jvm-module-v3`) with
+  catch-all handlers (ADR-406) and framework subclasses (XAX#243);
+  MrxSiN/PixelPhotosEvolved ships that way.
+- Still missing for a Brainfuck + XAX only module: a host written in XAX JVM
+  code cannot run a callback-form decision. The core asks the host for data in
+  the middle of a run and keeps 64 cells between calls; `run(byte[])` cannot
+  answer mid-run, and `io` is a C function pointer. Opened
+  [MrxSiN/XAX#342](https://github.com/MrxSiN/XAX/issues/342) (a JNI front
+  for the callback form). XAX#339 (a libxposed JVM module build 7x slower on
+  Windows in 0052) is also open.
+- So the whole-repository rewrite stays BLOCKED upstream. Moving the Python
+  AOT (`tools/bftool`) to BBC's `android-arm64-io` while keeping the C runtime
+  glue is reachable now but is not started; it needs parity and on-device
+  timing against the current generated C.
+
 ## 2.0.0: hand-written Brainfuck, libxposed API 102
 
 | 1.3.0 | 2.0.0 |

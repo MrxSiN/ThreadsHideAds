@@ -9,6 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import my.github.MrxSiN.threadshideads.bridge.BfAbi;
 import my.github.MrxSiN.threadshideads.bridge.Policy;
 import my.github.MrxSiN.threadshideads.core.ModuleLog;
+import my.github.MrxSiN.threadshideads.settings.FeatureSwitches;
 import my.github.MrxSiN.threadshideads.core.ModuleRuntime;
 import my.github.MrxSiN.threadshideads.core.ModuleStats;
 
@@ -118,6 +119,9 @@ public final class FeedModelHooks {
     private volatile Method nativeCheck;
 
     private boolean nativeAd(Object item) {
+        if (!FeatureSwitches.on(BfAbi.FEATURE_NATIVE_AD_CHECK)) {
+            return false;
+        }
         Method getter = nativeMediaGetter;
         Method check = nativeCheck;
         if (getter == null || check == null) {
@@ -132,6 +136,9 @@ public final class FeedModelHooks {
     }
 
     private boolean keepOut(Object item) {
+        if (!FeatureSwitches.on(BfAbi.FEATURE_AD_CACHE_HOOKS)) {
+            return false;
+        }
         return item != null && policy.itemAction(policy.looksLikeAd(item), nativeAd(item));
     }
 

@@ -405,3 +405,24 @@ Evidence (2026-11-27, Pixel 8 Pro, debug build):
 - NOT RUN: a one-item write or insert carrying an ad. None happened on this
   account in this session, so the new filters' removal path is covered only by
   JVM tests.
+
+## Threads 458.0.0.54.164: settings row, advertising ID, analytics
+
+- Settings is Compose. Each entry is drawn by a 4-argument `invoke` lambda
+  (`X.0Qmp`) holding a `Context` field and the entry enum (`X.0CET`, constants
+  such as `MORE`, `ACCOUNT_CENTER`). It calls the entry row
+  `X.0LlE.A00(composer, modifier, Integer, Function0, int, int, int, int, boolean)`
+  and the titled row `X.0LlE.A01(composer, modifier, String, String, Function0,
+  int icon, int, int, boolean)`. A broad search finds three titled-row shapes;
+  only the one the lambda calls is used. The last boolean draws a divider.
+- `com.google.android.gms.ads.identifier.AdvertisingIdClient$Info` keeps its
+  name; its `String` and boolean fields are renamed (`A00`, `A01`).
+- Analytics: the Pigeon address builder is a static `(String, boolean) ->
+  String` using `/pigeon_nest` and `/logging_client_events`; two default
+  getters return `https://graph.facebook.com/logging_client_events`.
+- Device run 2026-12-09 (Pixel, debug build): EXECUTED. Log shows the row
+  added, the advertising-ID filter and 3 analytics hooks installed; the row
+  rendered above *More settings* and opened the page; turning a switch off
+  stored `feature_1 = 1` in `threadshideads_settings`. A section header
+  reading "Ads" was collapsed by the rendered-label fallback, so the section
+  is called "Feed".

@@ -20,6 +20,7 @@ import X.Shapes;
 import X.TreeModel;
 import com.facebook.pando.TreeJNI;
 import com.instagram.model.ImmutableList;
+import my.github.MrxSiN.threadshideads.bridge.BfAbi;
 import my.github.MrxSiN.threadshideads.bridge.Policy;
 import my.github.MrxSiN.threadshideads.bridge.TestCore;
 import my.github.MrxSiN.threadshideads.legacy.LegacyRules;
@@ -371,6 +372,88 @@ public class CoreParityTest {
         assertEquals(true, policy.itemAction(true, false));
         assertEquals(true, policy.itemAction(false, true));
         assertEquals(true, policy.itemAction(true, true));
+    }
+
+    @Test
+    public void settingsRowDiscovery() throws Exception {
+        Policy policy = TestCore.policy();
+        Method text = SettingsShapes.class.getDeclaredMethod("text", Object.class, Object.class, Integer.class,
+                kotlin.jvm.functions.Function0.class, int.class, int.class, int.class, int.class, boolean.class);
+        Method title = SettingsShapes.class.getDeclaredMethod("title", Object.class, Object.class, String.class,
+                String.class, kotlin.jvm.functions.Function0.class, int.class, int.class, int.class, boolean.class);
+        Method other = SettingsShapes.class.getDeclaredMethod("other", String.class, Object.class, String.class,
+                String.class, kotlin.jvm.functions.Function0.class, int.class, int.class, int.class, boolean.class);
+        assertTrue(policy.settingsTextRow(text));
+        assertEquals(false, policy.settingsTextRow(title));
+        assertTrue(policy.settingsTitleRow(title, text));
+        assertEquals(false, policy.settingsTitleRow(text, text));
+        assertEquals(false, policy.settingsTitleRow(other, text));
+        assertTrue(policy.settingsAnchor("MORE"));
+        for (String name : new String[] {"", "MOR", "MOREX", "ABOUT", "more", "HELP"}) {
+            assertEquals(name, false, policy.settingsAnchor(name));
+        }
+        assertTrue(policy.settingsDecision(1, 1, 1));
+        assertEquals(false, policy.settingsDecision(0, 1, 1));
+        assertEquals(false, policy.settingsDecision(1, 2, 1));
+        assertEquals(false, policy.settingsDecision(1, 1, 300));
+    }
+
+    @Test
+    public void batchOneFeatureNamesAndShapes() throws Exception {
+        Policy policy = TestCore.policy();
+        assertEquals("com.google.android.gms.ads.identifier.AdvertisingIdClient$Info",
+                policy.featureString(BfAbi.FS_AD_ID_RESULT_CLASS));
+        assertEquals("00000000-0000-0000-0000-000000000000", policy.featureString(BfAbi.FS_ZERO_AD_ID));
+        assertEquals("/pigeon_nest", policy.featureString(BfAbi.FS_PIGEON_BATCH_MARKER));
+        assertEquals("/logging_client_events", policy.featureString(BfAbi.FS_PIGEON_EVENTS_MARKER));
+        assertEquals("https://graph.facebook.com/logging_client_events",
+                policy.featureString(BfAbi.FS_DEFAULT_ANALYTICS_ADDRESS));
+        assertEquals("https://127.0.0.1:1/", policy.featureString(BfAbi.FS_CLOSED_ADDRESS));
+        assertEquals(null, policy.featureString(6));
+        assertEquals(null, policy.featureString(255));
+
+        assertTrue(policy.adIdResult(AdIdInfo.class));
+        assertEquals(false, policy.adIdResult(String.class));
+        assertTrue(policy.analyticsBuilder(SettingsShapes.class.getDeclaredMethod("builder", String.class, boolean.class)));
+        assertEquals(false, policy.analyticsBuilder(SettingsShapes.class.getDeclaredMethod("other", String.class,
+                Object.class, String.class, String.class, kotlin.jvm.functions.Function0.class,
+                int.class, int.class, int.class, boolean.class)));
+        assertTrue(policy.analyticsDecision(1));
+        assertEquals(false, policy.analyticsDecision(0));
+        assertEquals(false, policy.analyticsDecision(2));
+        assertTrue(policy.analyticsDefault(Object.class.getDeclaredMethod("toString")));
+        assertEquals(false, policy.analyticsDefault(Object.class.getDeclaredMethod("hashCode")));
+        assertEquals(false, policy.analyticsDefault(String.class.getDeclaredMethod("concat", String.class)));
+    }
+
+    @SuppressWarnings("unused")
+    static final class AdIdInfo {
+        static String TAG;
+        public String id;
+        public boolean limited;
+    }
+
+    @SuppressWarnings("unused")
+    static final class SettingsShapes {
+        static void text(Object c, Object m, Integer l, kotlin.jvm.functions.Function0<?> f, int a, int b, int d, int e, boolean z) { }
+        static void title(Object c, Object m, String t, String s, kotlin.jvm.functions.Function0<?> f, int a, int b, int d, boolean z) { }
+        static String builder(String host, boolean batch) { return host; }
+        static void other(String c, Object m, String t, String s, kotlin.jvm.functions.Function0<?> f, int a, int b, int d, boolean z) { }
+    }
+
+    @Test
+    public void featureSwitchesAndDefaults() {
+        Policy policy = TestCore.policy();
+        java.util.Set<Integer> onByDefault = new java.util.HashSet<>(Arrays.asList(
+                BfAbi.FEATURE_AD_CACHE_HOOKS, BfAbi.FEATURE_NATIVE_AD_CHECK,
+                BfAbi.FEATURE_REMOVE_AD_ID, BfAbi.FEATURE_DISABLE_ANALYTICS));
+        for (int id = 0; id < 256; id++) {
+            boolean known = id < BfAbi.FEATURE_COUNT;
+            assertEquals("default " + id, known && onByDefault.contains(id), policy.feature(id, Policy.SWITCH_UNSET));
+            assertEquals("off " + id, false, policy.feature(id, Policy.SWITCH_OFF));
+            assertEquals("on " + id, true, policy.feature(id, Policy.SWITCH_ON));
+            assertEquals("bad " + id, false, policy.feature(id, 3));
+        }
     }
 
     @Test

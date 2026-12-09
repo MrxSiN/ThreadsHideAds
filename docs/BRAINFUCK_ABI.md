@@ -98,6 +98,16 @@ The runtime routes 0x01–0x2F to `core`; the rest by table (`bf_route`).
 | 0x1F | `NATIVE_AD_METHOD` | static, params, returns boolean (host offers only Media methods calling the injected check) | shape (counted in `na`) |
 | 0x20 | `NATIVE_AD_DECISION` | — | decision (install only for exactly one) |
 | 0x21 | `ITEM_ACTION` | detector says ad, Threads' own check says ad | 1 keep the item out |
+| 0x22 | `FEATURE` | feature id (`FEATURE_*`), stored switch (0 unset, 1 off, 2 on) | 1 the feature runs; unset takes the core's default (on for ids 0, 1, 6, 7); unknown ids and switch values answer 0 |
+| 0x23 | `SETTINGS_TEXT_ROW` | static, void, 9 params: two leading objects, an `Integer` title, a `Function0` click, ints and a boolean | 1 Threads' settings entry row |
+| 0x24 | `SETTINGS_TITLE_ROW` | static, void, same first two parameter types as the entry row, two `String`s, a `Function0`, an int icon, ints, a boolean | 1 Threads' titled settings row |
+| 0x25 | `SETTINGS_ANCHOR` | entry name length, then up to 8 name bytes zero padded | 1 the entry is `MORE` (draw the module row before it) |
+| 0x26 | `SETTINGS_DECISION` | entry rows, titled rows, entry lambdas | 1 install only when each is exactly one |
+| 0x27 | `FEATURE_STRING` | string index (`FS_*`) | the string bytes; unknown index answers status 7 |
+| 0x28 | `AD_ID_RESULT` | class found, has one `String` and one boolean field | 1 hook its constructors |
+| 0x29 | `ANALYTICS_BUILDER` | static, two params (`String`, boolean), returns `String`, uses both Pigeon markers | 1 the Pigeon address builder |
+| 0x2A | `ANALYTICS_DECISION` | builder matches | 1 install only for exactly one |
+| 0x2B | `ANALYTICS_DEFAULT` | returns `String`, takes no params | 1 a default-address getter (replaced only when it returns the default) |
 | 0x2E | `RESET` | — | clears persistent cells |
 | 0x2F | `VERSION` | — | major, minor |
 | 0x30 | `BOUNDARY_BEFORE` | argc | 0; removals via `CAP_REPORT` |

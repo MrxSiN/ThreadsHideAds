@@ -1,0 +1,216 @@
+package my.github.MrxSiN.threadshideads.settings;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.content.Context;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsetsController;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import my.github.MrxSiN.threadshideads.bridge.BfAbi;
+
+/**
+ * The module's settings page, opened from its row in Threads' settings. Drawn
+ * with framework views in Threads' settings look: its background and text
+ * colours for the current theme, a back arrow and title header, and rows of a
+ * title, a grey description and a switch. It lists only the features this
+ * build implements.
+ */
+final class SettingsPage {
+
+    static final String TITLE = "Threads Hide Ads";
+    static final String SUBTITLE = "Ads, privacy and feed features";
+
+    /** {feature id, title, description}, grouped by the section headers in {@link #SECTIONS}. */
+    private static final Object[][] SECTIONS = {
+            {"Feed", // not "Ads": the rendered-label fallback would collapse it
+                    new Object[] {BfAbi.FEATURE_AD_CACHE_HOOKS, "Additional ad-cache hooks",
+                            "Keeps ads out of the single posts Threads writes into your feed cache."},
+                    new Object[] {BfAbi.FEATURE_NATIVE_AD_CHECK, "Native ad detection",
+                            "Also uses Threads' own check to tell when a post is an ad."}},
+            {"Privacy",
+                    new Object[] {BfAbi.FEATURE_REMOVE_AD_ID, "Remove advertising ID",
+                            "Threads gets a zero advertising ID with ad tracking limited."},
+                    new Object[] {BfAbi.FEATURE_DISABLE_ANALYTICS, "Disable analytics",
+                            "Sends Threads' usage reports to an address on your phone that answers nothing."}},
+    };
+
+    private SettingsPage() {
+    }
+
+    static void show(Activity activity) {
+        if (activity.isFinishing()) {
+            return;
+        }
+        boolean dark = (activity.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        Palette palette = new Palette(dark);
+        Dialog dialog = new Dialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
+        LinearLayout page = new LinearLayout(activity);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setBackgroundColor(palette.background);
+        page.setFitsSystemWindows(true);
+        page.addView(header(activity, palette, dialog));
+
+        LinearLayout list = new LinearLayout(activity);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(0, 0, 0, dp(activity, 24));
+        for (Object[] section : SECTIONS) {
+            list.addView(sectionTitle(activity, palette, (String) section[0]));
+            for (int i = 1; i < section.length; i++) {
+                Object[] feature = (Object[]) section[i];
+                list.addView(row(activity, palette, (Integer) feature[0], (String) feature[1], (String) feature[2]));
+            }
+        }
+        ScrollView scroll = new ScrollView(activity);
+        scroll.addView(list);
+        page.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        dialog.setContentView(page);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            window.setBackgroundDrawable(new ColorDrawable(palette.background));
+            window.setStatusBarColor(palette.background);
+            window.setNavigationBarColor(palette.background);
+            if (Build.VERSION.SDK_INT >= 30 && window.getInsetsController() != null) {
+                int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                window.getInsetsController().setSystemBarsAppearance(dark ? 0 : light, light);
+            }
+        }
+        dialog.show();
+    }
+
+    private static View header(Context context, Palette palette, Dialog dialog) {
+        LinearLayout bar = new LinearLayout(context);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setMinimumHeight(dp(context, 64));
+        bar.setPadding(dp(context, 6), 0, dp(context, 16), 0);
+
+        ImageView back = new ImageView(context);
+        Drawable arrow = threadsDrawable(context, "arrow_left_wght400_outline_24",
+                "threads_icons_cotton_chevron_left_outline_24");
+        if (arrow != null) {
+            arrow.setTint(palette.text);
+            back.setImageDrawable(arrow);
+        }
+        back.setScaleType(ImageView.ScaleType.CENTER);
+        back.setContentDescription("Back");
+        back.setBackground(ripple(context));
+        back.setOnClickListener(v -> dialog.dismiss());
+        bar.addView(back, new LinearLayout.LayoutParams(dp(context, 48), dp(context, 48)));
+
+        TextView title = new TextView(context);
+        title.setText(TITLE);
+        title.setTextColor(palette.text);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
+        title.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        title.setPadding(dp(context, 12), 0, 0, 0);
+        bar.addView(title);
+        return bar;
+    }
+
+    private static View sectionTitle(Context context, Palette palette, String text) {
+        TextView title = new TextView(context);
+        title.setText(text);
+        title.setTextColor(palette.text);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        title.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        title.setPadding(dp(context, 16), dp(context, 20), dp(context, 16), dp(context, 4));
+        return title;
+    }
+
+    private static View row(Context context, Palette palette, int feature, String text, String description) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(context, 56));
+        row.setPadding(dp(context, 16), dp(context, 12), dp(context, 16), dp(context, 12));
+        row.setBackground(ripple(context));
+
+        LinearLayout words = new LinearLayout(context);
+        words.setOrientation(LinearLayout.VERTICAL);
+        TextView title = new TextView(context);
+        title.setText(text);
+        title.setTextColor(palette.text);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        words.addView(title);
+        TextView detail = new TextView(context);
+        detail.setText(description);
+        detail.setTextColor(palette.secondary);
+        detail.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        detail.setPadding(0, dp(context, 2), 0, 0);
+        words.addView(detail);
+        row.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        ThreadsSwitch toggle = new ThreadsSwitch(context, palette.text, palette.track, palette.background);
+        toggle.setChecked(FeatureSwitches.on(feature), false);
+        toggle.setContentDescription(text);
+        toggle.setListener(checked -> FeatureSwitches.set(feature, checked));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.leftMargin = dp(context, 16);
+        row.addView(toggle, params);
+        row.setOnClickListener(v -> toggle.setChecked(!toggle.isChecked(), true));
+        return row;
+    }
+
+    private static Drawable threadsDrawable(Context context, String... names) {
+        for (String name : names) {
+            int id = context.getResources().getIdentifier(name, "drawable", context.getPackageName());
+            if (id != 0) {
+                try {
+                    return context.getDrawable(id).mutate();
+                } catch (Throwable ignored) {
+                    // Try the next name.
+                }
+            }
+        }
+        return null;
+    }
+
+    private static Drawable ripple(Context context) {
+        TypedValue value = new TypedValue();
+        context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, value, true);
+        try {
+            return context.getDrawable(value.resourceId);
+        } catch (Throwable ignored) {
+            return new GradientDrawable();
+        }
+    }
+
+    private static int dp(Context context, int value) {
+        return Math.round(value * context.getResources().getDisplayMetrics().density);
+    }
+
+    /** Threads' settings colours: near-black or white page, primary and grey text, a grey switch track. */
+    private static final class Palette {
+        final int background;
+        final int text;
+        final int secondary;
+        final int track;
+
+        Palette(boolean dark) {
+            background = dark ? Color.rgb(16, 16, 16) : Color.WHITE;
+            text = dark ? Color.rgb(243, 245, 247) : Color.BLACK;
+            secondary = dark ? Color.rgb(119, 119, 119) : Color.rgb(153, 153, 153);
+            track = dark ? Color.rgb(51, 51, 51) : Color.rgb(219, 219, 219);
+        }
+    }
+}

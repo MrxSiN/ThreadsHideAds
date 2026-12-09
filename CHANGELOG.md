@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- A **Threads Hide Ads** row in Threads' Settings opens a page of switches,
+  stored in the app's preferences; the core gives each its default (OP 0x22).
+  The row is drawn with Threads' own titled-row composable, found by shape
+  (OP 0x23–0x26).
+- Switches: additional ad-cache hooks and native ad detection (on), remove
+  advertising ID (on, OP 0x27–0x28), disable analytics (on, OP 0x29–0x2B).
 - Threads 457: the primary feed boundary gained `(int, boolean)`; the shape now
   takes three or more parameters.
 - One-item feed cache writes (add, insert after a post, replace) and For You's

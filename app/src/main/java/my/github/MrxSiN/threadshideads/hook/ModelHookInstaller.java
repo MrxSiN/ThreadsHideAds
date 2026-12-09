@@ -15,6 +15,9 @@ import my.github.MrxSiN.threadshideads.core.Core;
 import my.github.MrxSiN.threadshideads.core.ModuleLog;
 import my.github.MrxSiN.threadshideads.discovery.FeedBoundaryFinder;
 import my.github.MrxSiN.threadshideads.discovery.FeedCacheLocator;
+import my.github.MrxSiN.threadshideads.settings.FeatureSwitches;
+import my.github.MrxSiN.threadshideads.settings.PrivacyHooks;
+import my.github.MrxSiN.threadshideads.settings.SettingsRowHooks;
 
 /**
  * Runs model-hook startup as the Brainfuck core directs it.
@@ -31,6 +34,9 @@ public final class ModelHookInstaller {
     private static final int DONE_DUPLICATE_SKIPPED = 3;
 
     private static final AtomicBoolean NATIVE_LIBRARY_LOADED = new AtomicBoolean(false);
+    /** The feature hooks go in once per process, whichever attempt gets there first. */
+    private static final AtomicBoolean FEATURES_STARTED = new AtomicBoolean(false);
+    private static final AtomicBoolean FEATURE_DISCOVERY_STARTED = new AtomicBoolean(false);
 
     private ModelHookInstaller() {
     }
@@ -121,6 +127,10 @@ public final class ModelHookInstaller {
     /** Performs the install steps the core hands out, in its order. */
     private static boolean installHooks(Policy policy, Context context, ClassLoader classLoader)
             throws Throwable {
+        FeatureSwitches.init(context);
+        if (FEATURES_STARTED.compareAndSet(false, true)) {
+            PrivacyHooks.installAdId(policy, classLoader);
+        }
         FeedModelHooks hooks = new FeedModelHooks(policy);
         DexKitBridge bridge = null;
         FeedBoundaryFinder finder = null;
@@ -175,7 +185,8 @@ public final class ModelHookInstaller {
                     case Policy.STEP_FEED_CACHE:
                         ModuleLog.log("DexKit parsed dex count: " + bridge.getDexNum());
                         finder = new FeedBoundaryFinder(policy, bridge, classLoader);
-                        deferred = installFeedCacheHooks(policy, classLoader, finder, hooks);
+                        deferred = withFeatureDiscovery(policy, bridge, classLoader,
+                                installFeedCacheHooks(policy, classLoader, finder, hooks));
                         break;
                     case Policy.STEP_PRIMARY:
                         primaryInstalled = installPrimaryBoundaries(finder, hooks);
@@ -224,6 +235,24 @@ public final class ModelHookInstaller {
         }, "ThreadsHideAds-discovery");
         thread.setDaemon(true);
         thread.start();
+    }
+
+    /** Adds the settings row and analytics discovery, once per process, to the background work. */
+    private static Runnable withFeatureDiscovery(final Policy policy, final DexKitBridge bridge,
+                                                 final ClassLoader classLoader, final Runnable feed) {
+        if (!FEATURE_DISCOVERY_STARTED.compareAndSet(false, true)) {
+            return feed;
+        }
+        return () -> {
+            try {
+                if (feed != null) {
+                    feed.run();
+                }
+            } finally {
+                SettingsRowHooks.install(policy, bridge, classLoader);
+                PrivacyHooks.installAnalytics(policy, bridge, classLoader);
+            }
+        };
     }
 
     /** Installs the feed cache hooks; answers the discovery left for the background. */

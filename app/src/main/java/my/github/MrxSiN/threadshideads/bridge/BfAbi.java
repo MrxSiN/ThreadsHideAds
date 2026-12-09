@@ -213,6 +213,8 @@ public final class BfAbi {
     public static final int FS_DARK_BACKGROUND = 23;
     public static final int FS_PURE_BLACK = 24;
     public static final int FS_GHOST_TRAY_KEY = 25;
+    public static final int FS_PLAYER_SOURCE = 26;
+    public static final int FS_MEDIA_VIEWER = 27;
     public static final int FR_LINK_LAUNCHER = 0;
     public static final int FR_LINK_OUTSIDE = 1;
     public static final int FR_LINK_UNWRAP = 2;
@@ -227,4 +229,6 @@ public final class BfAbi {
     public static final int FR_PURE_BLACK_COLOR = 11;
     public static final int FR_GHOST_TRAY = 12;
     public static final int FR_FOUND_CACHE = 13;
+    public static final int FR_VIDEO_START = 14;
+    public static final int FR_HOLD_VIDEO = 15;
 }

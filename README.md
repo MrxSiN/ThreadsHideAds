@@ -111,6 +111,7 @@ Threads' own row so it matches the page. It opens a page of switches:
 | Pure black dark mode | off | Dark mode's #101010 background is black. |
 | Exact post timestamps | off | Posts show their date and time instead of 3h or 2d. |
 | Maximum image quality | off | Photos load in the largest size Threads has. |
+| Disable video autoplay | off | Videos in posts wait; tapping one opens it full screen, where it plays. |
 | Hide ghost-post bubbles | off | Hides the row of ghost post bubbles at the top of the feed. |
 
 A switch applies to what Threads does next; restart Threads to be sure. Where discovery found each hook is kept for the installed build of Threads, so from the second start the display switches act before the first screen draws. The row's composables are found by shape; if

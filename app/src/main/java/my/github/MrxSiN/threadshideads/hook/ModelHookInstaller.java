@@ -265,6 +265,7 @@ public final class ModelHookInstaller {
                 LookHooks.installImageQuality(policy, bridge, classLoader);
                 LookHooks.installPureBlack(policy, bridge, classLoader);
                 LookHooks.installGhostTray(policy, bridge, classLoader);
+                LookHooks.installVideoStart(policy, bridge, classLoader);
             }
         };
     }

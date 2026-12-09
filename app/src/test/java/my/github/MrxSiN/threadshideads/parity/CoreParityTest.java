@@ -409,7 +409,7 @@ public class CoreParityTest {
         assertEquals("https://graph.facebook.com/logging_client_events",
                 policy.featureString(BfAbi.FS_DEFAULT_ANALYTICS_ADDRESS));
         assertEquals("https://127.0.0.1:1/", policy.featureString(BfAbi.FS_CLOSED_ADDRESS));
-        assertEquals(null, policy.featureString(26));
+        assertEquals(null, policy.featureString(28));
         assertEquals(null, policy.featureString(255));
 
         assertTrue(policy.adIdResult(AdIdInfo.class));
@@ -438,7 +438,7 @@ public class CoreParityTest {
         assertEquals("'%screenshot%'", policy.featureString(BfAbi.FS_SCREENSHOT_QUERY));
         assertEquals("SEARCH", policy.featureString(BfAbi.FS_PAGE_SEARCH));
         assertEquals("FEED", policy.featureString(BfAbi.FS_PAGE_FEED));
-        assertEquals(null, policy.featureString(26));
+        assertEquals(null, policy.featureString(28));
 
         // Each rule answers only its exact pattern; ambiguity installs nothing.
         assertTrue(policy.featureRule(BfAbi.FR_LINK_LAUNCHER, 1, 1, 1, 1));
@@ -450,7 +450,7 @@ public class CoreParityTest {
         assertEquals(false, policy.featureRule(BfAbi.FR_SCREENSHOT, 2, 1));
         assertTrue(policy.featureRule(BfAbi.FR_SWIPE_SEARCH, 1, 1, 1));
         assertEquals(false, policy.featureRule(BfAbi.FR_SWIPE_SEARCH, 1, 0, 1));
-        assertEquals(false, policy.featureRule(14, 1, 1));
+        assertEquals(false, policy.featureRule(16, 1, 1));
         assertEquals(false, policy.featureRule(255));
 
         my.github.MrxSiN.threadshideads.settings.LinkCleanerProbe probe =
@@ -500,6 +500,21 @@ public class CoreParityTest {
         assertTrue(policy.featureRule(BfAbi.FR_FOUND_CACHE, 1, 1));
         assertEquals(false, policy.featureRule(BfAbi.FR_FOUND_CACHE, 0, 1));
         assertEquals(false, policy.featureRule(BfAbi.FR_FOUND_CACHE, 1, 0));
+    }
+
+    @Test
+    public void autoplayHoldsEveryStartButTheViewer() throws Exception {
+        Policy policy = TestCore.policy();
+        assertEquals("setVideoSource", policy.featureString(BfAbi.FS_PLAYER_SOURCE));
+        assertEquals("media_viewer", policy.featureString(BfAbi.FS_MEDIA_VIEWER));
+        assertTrue(policy.featureRule(BfAbi.FR_VIDEO_START, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_VIDEO_START, 2, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_VIDEO_START, 1, 0));
+        assertTrue(policy.featureRule(BfAbi.FR_HOLD_VIDEO, 1, 1, 0));
+        // The viewer a tap opens still plays; so does everything while the switch is off.
+        assertEquals(false, policy.featureRule(BfAbi.FR_HOLD_VIDEO, 1, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_HOLD_VIDEO, 0, 1, 0));
+        assertEquals(false, policy.featureRule(BfAbi.FR_HOLD_VIDEO, 1, 0, 0));
     }
 
     @SuppressWarnings("unused")

@@ -51,6 +51,7 @@ public final class LookHooks {
     private static final String IMAGE_CHOOSER = "image_chooser";
     private static final String COLOR_SCHEME = "color_scheme";
     private static final String GHOST_TRAY = "ghost_tray";
+    private static final String VIDEO_START = "video_start";
 
     /** A Compose color holds its ARGB in the high 32 bits; sRGB colors have zero low bits. */
     private static final int COLOR_SHIFT = 32;
@@ -80,6 +81,80 @@ public final class LookHooks {
         if (cached(policy, adder != null)) {
             hookGhostTray(policy, adder, GHOST_TRAY);
         }
+        Method start = FoundCache.method(FoundCache.get(VIDEO_START), classLoader);
+        Field name = start == null ? null : onlyStringField(start.getDeclaringClass());
+        if (cached(policy, name != null)) {
+            hookVideoStart(policy, start, name, VIDEO_START);
+        }
+    }
+
+    /**
+     * Video autoplay: a post video's player state starts through one (play, ...) method that hands
+     * the player its source. Each state carries the name of the screen it plays on; with the switch
+     * on, a start is held unless it is the full-screen viewer's, which a tap opens.
+     */
+    public static void installVideoStart(Policy policy, DexKitBridge bridge, ClassLoader classLoader) {
+        if (INSTALLED.contains(VIDEO_START)) {
+            return;
+        }
+        try {
+            List<Method> starts = new ArrayList<>();
+            for (MethodData data : bridge.findMethod(FindMethod.create().matcher(MethodMatcher.create()
+                    .paramTypes("boolean", "boolean")
+                    .returnType("void")
+                    .addInvoke(MethodMatcher.create().name(policy.featureString(BfAbi.FS_PLAYER_SOURCE)))))) {
+                Method method = PrivacyHooks.resolve(data, classLoader);
+                if (method != null) {
+                    starts.add(method);
+                }
+            }
+            Field name = starts.size() == 1 ? onlyStringField(starts.get(0).getDeclaringClass()) : null;
+            if (!policy.featureRule(BfAbi.FR_VIDEO_START, starts.size(), name != null ? 1 : 0)) {
+                ModuleLog.log("Video start not unique: " + starts.size() + ", name field " + (name != null));
+                return;
+            }
+            hookVideoStart(policy, starts.get(0), name, VIDEO_START);
+            FoundCache.put(VIDEO_START, FoundCache.describe(starts.get(0)));
+        } catch (Throwable throwable) {
+            ModuleLog.log("Video start hook not installed: " + throwable);
+        }
+    }
+
+    private static void hookVideoStart(Policy policy, Method start, Field name, String key) {
+        if (!INSTALLED.add(key)) {
+            return;
+        }
+        final String viewer = policy.featureString(BfAbi.FS_MEDIA_VIEWER);
+        ModuleRuntime.hook(start, start.toGenericString() + "#videoStart", chain -> {
+            Object[] args = chain.getArgs().toArray();
+            if (policy.featureRule(BfAbi.FR_HOLD_VIDEO,
+                    FeatureSwitches.on(BfAbi.FEATURE_DISABLE_AUTOPLAY) ? 1 : 0,
+                    (Boolean) args[0] ? 1 : 0,
+                    viewer.equals(name.get(chain.getThisObject())) ? 1 : 0)) {
+                args[0] = false;
+                FeatureSwitches.acted("video held");
+                return chain.proceed(args);
+            }
+            return chain.proceed();
+        });
+        ModuleLog.log("Video start hook installed on " + start);
+    }
+
+    /** The one instance String field of a class, or null when it has none or several. */
+    private static Field onlyStringField(Class<?> type) {
+        Field found = null;
+        for (Field field : type.getDeclaredFields()) {
+            if (field.getType() == String.class && !Modifier.isStatic(field.getModifiers())) {
+                if (found != null) {
+                    return null;
+                }
+                found = field;
+            }
+        }
+        if (found != null) {
+            found.setAccessible(true);
+        }
+        return found;
     }
 
     private static boolean cached(Policy policy, boolean resolved) {

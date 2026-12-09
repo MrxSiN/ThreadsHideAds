@@ -10788,6 +10788,96 @@ BF_PROGRAM(core)
                 p[99] = 0;
                 break;
             }
+            case 26: {
+                p[96] = 0;
+                p[99] = 1;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                BF_OUT(io, p[99]);
+                p[66] += 128;
+                BF_OUT(io, p[66]);
+                p[66] += 128;
+                BF_OUT(io, p[99]);
+                p[99] = 14;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                BF_OUT(io, p[99]);
+                BF_OUT(io, p[70]);
+                BF_OUT(io, p[71]);
+                p[99] = 115;
+                BF_OUT(io, p[99]);
+                p[99] = 101;
+                BF_OUT(io, p[99]);
+                p[99] = 116;
+                BF_OUT(io, p[99]);
+                p[99] = 86;
+                BF_OUT(io, p[99]);
+                p[99] = 105;
+                BF_OUT(io, p[99]);
+                p[99] = 100;
+                BF_OUT(io, p[99]);
+                p[99] = 101;
+                BF_OUT(io, p[99]);
+                p[99] = 111;
+                BF_OUT(io, p[99]);
+                p[99] = 83;
+                BF_OUT(io, p[99]);
+                p[99] = 111;
+                BF_OUT(io, p[99]);
+                p[99] = 117;
+                BF_OUT(io, p[99]);
+                p[99] = 114;
+                BF_OUT(io, p[99]);
+                p[99] = 99;
+                BF_OUT(io, p[99]);
+                p[99] = 101;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                break;
+            }
+            case 27: {
+                p[96] = 0;
+                p[99] = 1;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                BF_OUT(io, p[99]);
+                p[66] += 128;
+                BF_OUT(io, p[66]);
+                p[66] += 128;
+                BF_OUT(io, p[99]);
+                p[99] = 12;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                BF_OUT(io, p[99]);
+                BF_OUT(io, p[70]);
+                BF_OUT(io, p[71]);
+                p[99] = 109;
+                BF_OUT(io, p[99]);
+                p[99] = 101;
+                BF_OUT(io, p[99]);
+                p[99] = 100;
+                BF_OUT(io, p[99]);
+                p[99] = 105;
+                BF_OUT(io, p[99]);
+                p[99] = 97;
+                BF_OUT(io, p[99]);
+                p[99] = 95;
+                BF_OUT(io, p[99]);
+                p[99] = 118;
+                BF_OUT(io, p[99]);
+                p[99] = 105;
+                BF_OUT(io, p[99]);
+                p[99] = 101;
+                BF_OUT(io, p[99]);
+                p[99] = 119;
+                BF_OUT(io, p[99]);
+                p[99] = 101;
+                BF_OUT(io, p[99]);
+                p[99] = 114;
+                BF_OUT(io, p[99]);
+                p[99] = 0;
+                break;
+            }
             }
             if (p[96]) {
                 p[99] = 1;
@@ -11199,6 +11289,43 @@ BF_PROGRAM(core)
                 if (p[92]) {
                     p[97] = 0;
                     p[92] = 0;
+                }
+                break;
+            }
+            case 14: {
+                p[91] = BF_IN(io);
+                p[92] = BF_IN(io);
+                p[97] += 1;
+                p[91] += 255;
+                if (p[91]) {
+                    p[97] = 0;
+                    p[91] = 0;
+                }
+                p[92] += 255;
+                if (p[92]) {
+                    p[97] = 0;
+                    p[92] = 0;
+                }
+                break;
+            }
+            case 15: {
+                p[91] = BF_IN(io);
+                p[92] = BF_IN(io);
+                p[93] = BF_IN(io);
+                p[97] += 1;
+                p[91] += 255;
+                if (p[91]) {
+                    p[97] = 0;
+                    p[91] = 0;
+                }
+                p[92] += 255;
+                if (p[92]) {
+                    p[97] = 0;
+                    p[92] = 0;
+                }
+                if (p[93]) {
+                    p[97] = 0;
+                    p[93] = 0;
                 }
                 break;
             }

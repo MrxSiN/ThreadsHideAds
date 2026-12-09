@@ -497,3 +497,19 @@ notes (no `.kt:` strings outside one handler), so each place is found by shape:
   (#101010 reads 14 in screenshots), post headers read "Dec 9, 2026 8:01 AM",
   and the photo chooser was asked for the widest size. The ghost post row did
   not show for this account in that run, so hiding it is NOT RUN.
+
+## Threads 458.0.0.54.164: video autoplay
+
+HushThreads holds PostVideo's play flag at its feed callers. In 458 the flags
+the PostVideo lambda (`X.04c4`) carries do not change with the playing video:
+clearing the one that differs between items (`A0N`, an overlay flag) left
+videos playing (MEASURED, frame diff). Player method stacks put every start in
+one effect (`X.0C8G`) calling `X.04Zm.A05(play, ...)`, the one
+`(boolean, boolean) -> void` that calls `setVideoSource`. With `play` false it
+prepares nothing. Each `X.04Zm` holds one String, the player's screen:
+`ig_text_feed_timeline` in the feed, `media_viewer` in the full-screen viewer a
+tap opens (EXECUTED). The hook clears `play` unless the screen is the viewer.
+- Device run 2026-12-09 (debug build, switch on): EXECUTED. The hook went in
+  at attach from the saved place. A feed video stayed still for 2 s (frame
+  diff only on a poll's countdown); tapping it opened the viewer, which
+  played it (frame diff across the video, progress bar moving).

@@ -22,8 +22,10 @@
   Link and word removal seen on a device.
 - Save photos and videos, off by default: a Download row below Copy link in
   a post's menu saves its photo, video or carousel pages through Android's
-  download manager (OP 0x2C rules 21 to 24). Ported from HushThreads'
-  findings (GPL-3.0). A photo and a video save seen on a device.
+  download manager, or a quoted post's when the post has none of its own
+  (OP 0x2C rules 21 to 26). Ported from HushThreads' findings (GPL-3.0). A
+  photo, a video, a carousel, a mixed carousel and a quote post save seen on
+  a device.
 - Disable video autoplay, off by default: every player start but the
   full-screen viewer's is held (OP 0x2C rules 14 and 15).
 - Where discovery found a hook is kept per Threads build (rule 13), so the

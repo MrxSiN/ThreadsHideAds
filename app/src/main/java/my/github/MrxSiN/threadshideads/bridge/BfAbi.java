@@ -264,4 +264,6 @@ public final class BfAbi {
     public static final int FR_SAVE_DISMISS = 22;
     public static final int FR_SAVE_ROW = 23;
     public static final int FR_SAVE_VIDEO = 24;
+    public static final int FR_SAVE_PAGES = 25;
+    public static final int FR_SAVE_SHARED = 26;
 }

@@ -450,7 +450,7 @@ public class CoreParityTest {
         assertEquals(false, policy.featureRule(BfAbi.FR_SCREENSHOT, 2, 1));
         assertTrue(policy.featureRule(BfAbi.FR_SWIPE_SEARCH, 1, 1, 1));
         assertEquals(false, policy.featureRule(BfAbi.FR_SWIPE_SEARCH, 1, 0, 1));
-        assertEquals(false, policy.featureRule(25, 1, 1));
+        assertEquals(false, policy.featureRule(27, 1, 1));
         assertEquals(false, policy.featureRule(255));
 
         my.github.MrxSiN.threadshideads.settings.LinkCleanerProbe probe =
@@ -581,6 +581,11 @@ public class CoreParityTest {
         assertEquals(false, policy.featureRule(BfAbi.FR_SAVE_ROW, 1, 0));
         assertTrue(policy.featureRule(BfAbi.FR_SAVE_VIDEO, 1));
         assertEquals(false, policy.featureRule(BfAbi.FR_SAVE_VIDEO, 0));
+        for (int rule : new int[] {BfAbi.FR_SAVE_PAGES, BfAbi.FR_SAVE_SHARED}) {
+            assertTrue(policy.featureRule(rule, 1));
+            assertEquals(false, policy.featureRule(rule, 0));
+            assertEquals(false, policy.featureRule(rule, 2));
+        }
     }
 
     @SuppressWarnings("unused")

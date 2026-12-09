@@ -19,9 +19,11 @@ import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 import my.github.MrxSiN.threadshideads.bridge.BfAbi;
@@ -292,8 +294,9 @@ public final class SaveMediaHooks {
     private void save(Object menu) {
         Context context = context(menu);
         try {
-            Object tree = PandoTree.postTree(menu);
-            List<String[]> files = tree == null ? Collections.emptyList() : files(tree);
+            Object post = PandoTree.post(menu);
+            Object tree = post == null ? null : PandoTree.tree(post);
+            List<String[]> files = tree == null ? Collections.emptyList() : files(post, tree);
             if (context != null) {
                 DownloadManager downloads = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
                 for (String[] file : files) {
@@ -313,59 +316,107 @@ public final class SaveMediaHooks {
         close(menu);
     }
 
-    /** The post's own files, or else those of the first post it links, attaches, reposts or quotes. */
-    private List<String[]> files(Object tree) throws ReflectiveOperationException {
-        List<String[]> own = pages(tree);
+    /**
+     * The post's own files, or else those of the one post it quotes or reposts. A shared post read
+     * off the tree comes back empty, like a carousel page, so it is the post object of the post's
+     * own kind that the post's model holds a few fields down (rule 26); none or several save nothing.
+     */
+    private List<String[]> files(Object post, Object tree) throws ReflectiveOperationException {
+        List<String[]> own = pages(post, tree);
         if (!own.isEmpty()) {
             return own;
         }
-        Object info = PandoTree.child(tree, policy.featureString(BfAbi.FS_POST_INFO));
-        if (info == null) {
+        List<Object> held = new ArrayList<>();
+        Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        seen.add(post);
+        hold(post, post.getClass(), policy.limits()[0], seen, held);
+        if (!policy.featureRule(BfAbi.FR_SAVE_SHARED, held.size())) {
+            ModuleLog.log("Save found no shared post: posts=" + held.size());
             return own;
         }
-        List<Object> shared = new ArrayList<>();
-        shared.add(PandoTree.child(info, policy.featureString(BfAbi.FS_LINKED_MEDIA)));
-        Object share = PandoTree.child(info, policy.featureString(BfAbi.FS_SHARE_INFO));
-        if (share != null) {
-            for (int key : new int[] {BfAbi.FS_QUOTED_ATTACHMENT, BfAbi.FS_REPOSTED_POST, BfAbi.FS_QUOTED_POST}) {
-                shared.add(PandoTree.child(share, policy.featureString(key)));
-            }
-        }
-        for (Object post : shared) {
-            List<String[]> files = post == null ? Collections.emptyList() : pages(post);
-            if (!files.isEmpty()) {
-                return files;
-            }
-        }
-        return own;
+        Object shared = held.get(0);
+        Object sharedTree = PandoTree.tree(shared);
+        return sharedTree == null ? own : pages(shared, sharedTree);
     }
 
-    /** Each page's address and whether it is a video: a carousel's pages, or the post itself. */
-    private List<String[]> pages(Object tree) throws ReflectiveOperationException {
-        List<?> pages = PandoTree.list(tree, policy.featureString(BfAbi.FS_CAROUSEL_MEDIA));
-        if (pages.isEmpty()) {
-            pages = Collections.singletonList(tree);
+    /** Collects the objects of {@code kind} below {@code value}'s fields, {@code depth} fields down at most. */
+    private static void hold(Object value, Class<?> kind, int depth, Set<Object> seen, List<Object> held)
+            throws IllegalAccessException {
+        for (Field field : PandoTree.fields(value.getClass())) {
+            Object inner = field.get(value);
+            if (inner == null || !seen.add(inner)) {
+                continue;
+            }
+            if (inner.getClass() == kind) {
+                held.add(inner);
+            } else if (depth > 1 && !opaque(inner.getClass().getName())) {
+                hold(inner, kind, depth - 1, seen, held);
+            }
         }
-        String url = policy.featureString(BfAbi.FS_URL);
+    }
+
+    /**
+     * Each page's file: a carousel's pages, or the post itself. A carousel page read off the tree
+     * comes back empty, so the pages are the post objects the post's model holds: its one list of
+     * posts as long as the tree's carousel (rule 25).
+     */
+    private List<String[]> pages(Object post, Object tree) throws ReflectiveOperationException {
+        int count = PandoTree.list(tree, policy.featureString(BfAbi.FS_CAROUSEL_MEDIA)).size();
+        if (count == 0) {
+            return page(tree);
+        }
+        List<List<?>> found = new ArrayList<>();
+        for (Field field : PandoTree.fields(post.getClass())) {
+            Object model = field.get(post);
+            if (model == null || model instanceof List) {
+                continue;
+            }
+            for (Field inner : PandoTree.fields(model.getClass())) {
+                Object value = inner.get(model);
+                if (value instanceof List && ((List<?>) value).size() == count && allOf((List<?>) value, post.getClass())) {
+                    found.add((List<?>) value);
+                }
+            }
+        }
+        if (!policy.featureRule(BfAbi.FR_SAVE_PAGES, found.size())) {
+            ModuleLog.log("Save found no carousel pages: " + count + " pages, lists=" + found.size());
+            return Collections.emptyList();
+        }
         List<String[]> files = new ArrayList<>();
-        for (Object page : pages) {
-            if (page == null) {
-                continue;
-            }
-            // ponytail: Threads lists sizes largest first, so the first is taken; compare widths if that changes.
-            String video = first(PandoTree.list(page, policy.featureString(BfAbi.FS_VIDEO_VERSIONS)), url);
-            if (policy.featureRule(BfAbi.FR_SAVE_VIDEO, video != null ? 1 : 0)) {
-                files.add(new String[] {video, "1"});
-                continue;
-            }
-            Object sizes = PandoTree.child(page, policy.featureString(BfAbi.FS_IMAGE_VERSIONS));
-            String photo = sizes == null ? null
-                    : first(PandoTree.list(sizes, policy.featureString(BfAbi.FS_CANDIDATES)), url);
-            if (photo != null) {
-                files.add(new String[] {photo, "0"});
+        for (Object page : found.get(0)) {
+            Object pageTree = PandoTree.tree(page);
+            if (pageTree != null) {
+                files.addAll(page(pageTree));
             }
         }
         return files;
+    }
+
+    /** Framework objects and native trees: nothing a post's model holds a post through. */
+    private static boolean opaque(String name) {
+        return name.startsWith("android.") || name.startsWith("com.facebook.pando.") || name.startsWith("com.instagram.pando.");
+    }
+
+    private static boolean allOf(List<?> list, Class<?> type) {
+        for (Object item : list) {
+            if (item == null || item.getClass() != type) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** One page's file: its video when it has one, else its photo; none when it has neither. */
+    private List<String[]> page(Object tree) throws ReflectiveOperationException {
+        String url = policy.featureString(BfAbi.FS_URL);
+        // ponytail: Threads lists sizes largest first, so the first is taken; compare widths if that changes.
+        String video = first(PandoTree.list(tree, policy.featureString(BfAbi.FS_VIDEO_VERSIONS)), url);
+        if (policy.featureRule(BfAbi.FR_SAVE_VIDEO, video != null ? 1 : 0)) {
+            return Collections.singletonList(new String[] {video, "1"});
+        }
+        Object sizes = PandoTree.child(tree, policy.featureString(BfAbi.FS_IMAGE_VERSIONS));
+        String photo = sizes == null ? null : first(PandoTree.list(sizes, policy.featureString(BfAbi.FS_CANDIDATES)), url);
+        return photo == null ? Collections.emptyList() : Collections.singletonList(new String[] {photo, "0"});
     }
 
     private static String first(List<?> trees, String key) throws ReflectiveOperationException {

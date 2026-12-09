@@ -3737,9 +3737,9 @@
   # info and its link preview; 36 and 37 what marks a link in a reply's text;
   # 38 the post menu's marker; 39 the Copy link icon the Save row goes under;
   # 40 the Save icon; 41 the marker of Copy link's click; 42 to 46 the keys of
-  # a post's carousel pages; videos; photos; photo sizes; address; 47 the
-  # Instagram post a post links; 48 its share info; 49 to 51 the posts a post
-  # attaches; reposts; quotes; tried in that order when it has no media
+  # a post's carousel pages; videos; photos; photo sizes; address; 47 to 51
+  # unused: the linked and attached and reposted and quoted post keys which read
+  # empty off the tree; rule 26 finds a shared post instead
   [->+>+<<]>>[-<<+>>]< --------------------------------------- ~39 >>+<<[>>[-]<<[-]]>>[ @eA
     >>>>>>>>>>>>>>>>>>>> ~20 [-] @dflt
     <<<<<<<<<<< ~11 , >>>>>>>>> ~9 + <<<<<<<<< ~9 @87
@@ -4563,6 +4563,8 @@
   # 22 SAVE DISMISS: the calls Copy link closes the menu with
   # 23 SAVE ROW: switch on; the row is Copy link's
   # 24 SAVE VIDEO: the page has a video
+  # 25 SAVE PAGES: the post's lists of its own kind as long as its carousel
+  # 26 SAVE SHARED: the posts of its own kind the post's model holds
   [->+>+<<]>>[-<<+>>]< -------------------------------------------- ~44 >>+<<[>>[-]<<[-]]>>[ @eA
     >>>>>>>>>>>>>>>>>>>> ~20 [-] @dflt
     <<<<<<<<<<< ~11 , @87
@@ -4742,6 +4744,18 @@
       <<< @90
     [-]]<<< @87
     [->+>+<<]>>[-<<+>>]< ------------------------ ~24 >>+<<[>>[-]<<[-]]>>[ @90
+      > , @91
+      >>>>>> ~6 + <<<<<< ~6 @91
+      - [ >>>>>> ~6 [-] <<<<<< ~6 [-] ] > @92
+      << @90
+    [-]]<<< @87
+    [->+>+<<]>>[-<<+>>]< ------------------------- ~25 >>+<<[>>[-]<<[-]]>>[ @90
+      > , @91
+      >>>>>> ~6 + <<<<<< ~6 @91
+      - [ >>>>>> ~6 [-] <<<<<< ~6 [-] ] > @92
+      << @90
+    [-]]<<< @87
+    [->+>+<<]>>[-<<+>>]< -------------------------- ~26 >>+<<[>>[-]<<[-]]>>[ @90
       > , @91
       >>>>>> ~6 + <<<<<< ~6 @91
       - [ >>>>>> ~6 [-] <<<<<< ~6 [-] ] > @92

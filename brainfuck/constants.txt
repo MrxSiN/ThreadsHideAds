@@ -312,3 +312,5 @@ const FR_SAVE_SITE = 21
 const FR_SAVE_DISMISS = 22
 const FR_SAVE_ROW = 23
 const FR_SAVE_VIDEO = 24
+const FR_SAVE_PAGES = 25
+const FR_SAVE_SHARED = 26

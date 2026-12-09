@@ -10,8 +10,9 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Reads a post's Pando tree by field name: a snapshot tree ({@code TreeJNI}) by the name itself, a
- * live tree ({@code LiveTreeJNI}) by the name's {@link String#hashCode()}. Also finds a post's tree
+ * Reads a post's Pando tree by field name, keyed by the name's {@link String#hashCode()}: a live
+ * tree ({@code LiveTreeJNI}) with its optional reads, a snapshot tree ({@code TreeJNI}, such as a
+ * carousel page) with its plain ones, and by the name itself as a last resort. Also finds a post's tree
  * from an object that holds the post: the object's field holding the post, and the post's field
  * holding the tree, found from the values since both are declared as interfaces.
  */
@@ -23,6 +24,8 @@ final class PandoTree {
     private static final String TREE_BY_HASH = "getOptionalTreeValueByHashCode";
     private static final String STRING_BY_HASH = "getOptionalStringValueByHashCode";
     private static final String LIST_BY_HASH = "getOptionalTreeListByHashCode";
+    private static final String SNAPSHOT_TREE_BY_HASH = "getTreeValueByHashCode";
+    private static final String SNAPSHOT_STRING_BY_HASH = "getStringValueByHashCode";
     private static final String SNAPSHOT_TREE = "com.facebook.pando.TreeJNI";
 
     private static final Map<Class<?>, Field[]> PATHS = new ConcurrentHashMap<>();
@@ -33,6 +36,12 @@ final class PandoTree {
 
     /** The tree of the post {@code holder} holds, or null when it holds none. */
     static Object postTree(Object holder) throws IllegalAccessException {
+        Object post = post(holder);
+        return post == null ? null : PATHS.get(holder.getClass())[1].get(post);
+    }
+
+    /** The post {@code holder} holds: its field whose value holds a Pando tree; null when none. */
+    static Object post(Object holder) throws IllegalAccessException {
         Field[] path = PATHS.get(holder.getClass());
         if (path == null) {
             path = path(holder);
@@ -40,11 +49,18 @@ final class PandoTree {
                 PATHS.put(holder.getClass(), path);
             }
         }
-        if (path.length != 2) {
-            return null;
+        return path.length == 2 ? path[0].get(holder) : null;
+    }
+
+    /** The Pando tree {@code post} holds, or null when it holds none. */
+    static Object tree(Object post) throws IllegalAccessException {
+        for (Field field : fields(post.getClass())) {
+            Object value = field.get(post);
+            if (value != null && isTree(value.getClass())) {
+                return value;
+            }
         }
-        Object post = path[0].get(holder);
-        return post == null ? null : path[1].get(post);
+        return null;
     }
 
     private static Field[] path(Object holder) throws IllegalAccessException {
@@ -75,6 +91,10 @@ final class PandoTree {
         if (byHash != null) {
             return byHash.invoke(tree, name.hashCode(), snapshot(type));
         }
+        Method snapshotByHash = method(type, SNAPSHOT_TREE_BY_HASH, int.class, Class.class);
+        if (snapshotByHash != null) {
+            return absentAsNull(snapshotByHash, tree, name.hashCode(), snapshot(type));
+        }
         Method byName = method(type, TREE_BY_NAME, String.class, Class.class);
         return byName == null ? null : byName.invoke(tree, name, type);
     }
@@ -84,8 +104,21 @@ final class PandoTree {
         if (byHash != null) {
             return (String) byHash.invoke(tree, name.hashCode());
         }
+        Method snapshotByHash = method(tree.getClass(), SNAPSHOT_STRING_BY_HASH, int.class);
+        if (snapshotByHash != null) {
+            return (String) absentAsNull(snapshotByHash, tree, name.hashCode());
+        }
         Method byName = method(tree.getClass(), STRING_BY_NAME, String.class);
         return byName == null ? null : (String) byName.invoke(tree, name);
+    }
+
+    /** A snapshot tree's plain read throws when the field is absent; that reads as null here. */
+    private static Object absentAsNull(Method read, Object tree, Object... args) throws IllegalAccessException {
+        try {
+            return read.invoke(tree, args);
+        } catch (java.lang.reflect.InvocationTargetException absent) {
+            return null;
+        }
     }
 
     /** The trees of a list field; empty when the tree has none. */

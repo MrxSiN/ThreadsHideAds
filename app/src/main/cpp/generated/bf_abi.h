@@ -260,5 +260,7 @@
 #define BF_FR_SAVE_DISMISS 22
 #define BF_FR_SAVE_ROW 23
 #define BF_FR_SAVE_VIDEO 24
+#define BF_FR_SAVE_PAGES 25
+#define BF_FR_SAVE_SHARED 26
 
 #endif

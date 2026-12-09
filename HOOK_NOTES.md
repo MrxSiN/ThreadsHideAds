@@ -586,12 +586,24 @@ tap opens (EXECUTED). The hook clears `play` unless the screen is the viewer.
 - Closing: Copy link's click (`X.0353`, the one using `copy_link`) ends with
   the controller's no-argument `X.099L.A1z()`; the Download click calls the
   same method (rule 22).
-- Media: from the post's Pando tree, `carousel_media` pages or the post
-  itself; per page, the first https `video_versions` url, else
+- Media: per page, the first https `video_versions` url, else
   `image_versions2` -> `candidates[0]` -> `url` (Threads lists the largest
-  first). A post with no media tries `text_post_app_info` ->
-  `linked_inline_media`, then `share_info` -> `quoted_attachment_post`,
-  `reposted_post`, `quoted_post`.
+  first). Pando snapshot trees (`TreeJNI`) are read by field hash
+  (`getTreeValueByHashCode`, `getStringValueByHashCode`, which throw when
+  the field is absent); live trees by the optional hash reads.
+- Pages and shared posts are post objects, not trees: a child or list read
+  with bare `TreeJNI.class` comes back as empty `{}` trees (Threads reads
+  them with its own typed class, `X.009E`, on 458). The post `X.007H`
+  (`com.instagram.feed.media.Media`) holds its model `X.008L` in `A09`;
+  the carousel pages are the model's list `A8I` of `X.007H`, as long as
+  the tree's `carousel_media` (rule 25), and a quoted post is the
+  `X.007H` at `A09.A2t.A0E.A01` (model -> post info `X.007Z` -> share
+  info -> post). The host walks the post's fields down to the core's field
+  class depth, skipping framework and Pando objects and not entering a
+  found post, and takes the one post of the post's own kind (rule 26);
+  none or several save nothing. The tree keys `linked_inline_media`,
+  `share_info`, `quoted_attachment_post`, `reposted_post` and
+  `quoted_post` (feature strings 47 to 51) are no longer read.
 - Device run 2026-12-09 (EXECUTED, Threads 458.0.0.54.164): discovery logged
   `Save row added below Copy link`; the row showed below Copy link with the
   download icon. A photo post saved a 1320x1060 JPEG of the post's image to
@@ -602,3 +614,13 @@ tap opens (EXECUTED). The hook clears `play` unless the screen is the viewer.
   "Nothing to save in this post".
 - NOT RUN: a carousel post, and a quote, repost or link post with the
   shared-post fallback (the phone was in use).
+- Device run 2026-12-09, later (EXECUTED, Threads 458.0.0.54.164): a
+  two-photo carousel saved both pages as two different 1080x608 JPEGs; a
+  carousel of a video and a photo saved a 1.4 MB MP4 and a JPEG; a post
+  quoting a video post, with no media of its own, saved the quoted 13.8 MB
+  MP4 (`ftypisom`); a single photo still saved; a text-only post saved
+  nothing and logged `Save found no shared post: posts=0`. Before the walk,
+  the tree fallback found the quoted tree but it read empty, so a quote
+  post saved nothing.
+- NOT RUN: a repost, a link post with a preview image, and a quoted
+  carousel (it goes through rule 25 like any carousel).

@@ -234,7 +234,7 @@ public final class SettingsRowHooks {
         return current;
     }
 
-    private static Object unit(ClassLoader loader) {
+    static Object unit(ClassLoader loader) {
         try {
             return Class.forName("kotlin.Unit", false, loader).getField("INSTANCE").get(null);
         } catch (Throwable ignored) {

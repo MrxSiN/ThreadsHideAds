@@ -1,13 +1,9 @@
 package my.github.MrxSiN.threadshideads.settings;
 
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import my.github.MrxSiN.threadshideads.bridge.BfAbi;
 import my.github.MrxSiN.threadshideads.bridge.Policy;
@@ -24,16 +20,6 @@ final class CommentFilter {
 
     /** Where the user's words are kept, comma or line separated. */
     static final String WORDS = "comment_words";
-
-    private static final Map<Class<?>, Field[]> TREE_PATHS = new ConcurrentHashMap<>();
-    private static final Field[] NO_PATH = new Field[0];
-
-    /** Pando reads by name (a snapshot tree) or by the name's String.hashCode() (a live tree). */
-    private static final String TREE_BY_NAME = "getTreeValue";
-    private static final String STRING_BY_NAME = "getStringValue";
-    private static final String TREE_BY_HASH = "getOptionalTreeValueByHashCode";
-    private static final String STRING_BY_HASH = "getOptionalStringValueByHashCode";
-    private static final String SNAPSHOT_TREE = "com.facebook.pando.TreeJNI";
 
     private CommentFilter() {
     }
@@ -100,109 +86,29 @@ final class CommentFilter {
     /** The Pando trees of a reply's posts: each of its items holds a post that holds its tree. */
     private static List<Object> trees(Object reply) throws IllegalAccessException {
         List<Object> trees = new ArrayList<>();
-        for (Field field : fields(reply.getClass())) {
+        for (Field field : PandoTree.fields(reply.getClass())) {
             Object value = field.get(reply);
             if (!(value instanceof List)) {
                 continue;
             }
             for (Object item : (List<?>) value) {
-                if (item == null) {
-                    continue;
-                }
-                Field[] path = TREE_PATHS.get(item.getClass());
-                if (path == null) {
-                    path = treePath(item);
-                    if (path.length == 2) {
-                        TREE_PATHS.put(item.getClass(), path);
-                    }
-                }
-                if (path.length == 2) {
-                    Object post = path[0].get(item);
-                    Object tree = post == null ? null : path[1].get(post);
-                    if (tree != null) {
-                        trees.add(tree);
-                    }
+                Object tree = item == null ? null : PandoTree.postTree(item);
+                if (tree != null) {
+                    trees.add(tree);
                 }
             }
         }
         return trees;
     }
 
-    /**
-     * The item field holding the post, and the post field holding its Pando tree, read from the
-     * values (the fields are declared as interfaces); empty when this item has none.
-     */
-    private static Field[] treePath(Object item) throws IllegalAccessException {
-        for (Field outer : fields(item.getClass())) {
-            Object post = outer.get(item);
-            if (post == null) {
-                continue;
-            }
-            for (Field inner : fields(post.getClass())) {
-                Object value = inner.get(post);
-                if (value != null && tree(value.getClass())) {
-                    return new Field[] {outer, inner};
-                }
-            }
-        }
-        return NO_PATH;
-    }
-
-    /** A Pando tree, live or snapshot, known by the read method it has. */
-    private static boolean tree(Class<?> type) {
-        return method(type, TREE_BY_HASH, int.class, Class.class) != null
-                || method(type, TREE_BY_NAME, String.class, Class.class) != null;
-    }
-
-    private static Method method(Class<?> type, String name, Class<?>... parameters) {
-        try {
-            return type.getMethod(name, parameters);
-        } catch (NoSuchMethodException | SecurityException missing) {
-            return null;
-        }
-    }
-
-    private static List<Field> fields(Class<?> type) {
-        List<Field> fields = new ArrayList<>();
-        if (type == null || type.isPrimitive() || type.isArray() || type.getName().startsWith("java.")) {
-            return fields;
-        }
-        for (Field field : type.getDeclaredFields()) {
-            if (!Modifier.isStatic(field.getModifiers()) && !field.getType().isPrimitive()) {
-                field.setAccessible(true);
-                fields.add(field);
-            }
-        }
-        return fields;
-    }
-
     private static String text(Policy policy, Object tree) throws ReflectiveOperationException {
-        Object caption = child(tree, policy.featureString(BfAbi.FS_CAPTION));
-        return caption == null ? null : string(caption, policy.featureString(BfAbi.FS_CAPTION_TEXT));
+        Object caption = PandoTree.child(tree, policy.featureString(BfAbi.FS_CAPTION));
+        return caption == null ? null : PandoTree.string(caption, policy.featureString(BfAbi.FS_CAPTION_TEXT));
     }
 
     private static boolean linkPreview(Policy policy, Object tree) throws ReflectiveOperationException {
-        Object info = child(tree, policy.featureString(BfAbi.FS_POST_INFO));
-        return info != null && child(info, policy.featureString(BfAbi.FS_LINK_PREVIEW)) != null;
-    }
-
-    private static Object child(Object tree, String name) throws ReflectiveOperationException {
-        Class<?> type = tree.getClass();
-        Method byHash = method(type, TREE_BY_HASH, int.class, Class.class);
-        if (byHash != null) {
-            return byHash.invoke(tree, name.hashCode(), Class.forName(SNAPSHOT_TREE, false, type.getClassLoader()));
-        }
-        Method byName = method(type, TREE_BY_NAME, String.class, Class.class);
-        return byName == null ? null : byName.invoke(tree, name, type);
-    }
-
-    private static String string(Object tree, String name) throws ReflectiveOperationException {
-        Method byHash = method(tree.getClass(), STRING_BY_HASH, int.class);
-        if (byHash != null) {
-            return (String) byHash.invoke(tree, name.hashCode());
-        }
-        Method byName = method(tree.getClass(), STRING_BY_NAME, String.class);
-        return byName == null ? null : (String) byName.invoke(tree, name);
+        Object info = PandoTree.child(tree, policy.featureString(BfAbi.FS_POST_INFO));
+        return info != null && PandoTree.child(info, policy.featureString(BfAbi.FS_LINK_PREVIEW)) != null;
     }
 
     /** The user's words, lower case, empty ones left out. */

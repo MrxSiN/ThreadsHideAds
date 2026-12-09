@@ -79,6 +79,9 @@ final class SettingsPage {
                             "Photos load in the largest size Threads has."},
                     new Object[] {BfAbi.FEATURE_HIDE_GHOST_BUBBLES, "Hide ghost-post bubbles",
                             "Hides the row of ghost post bubbles at the top of your feed."}},
+            {"Downloads",
+                    new Object[] {BfAbi.FEATURE_SAVE_MEDIA, "Save photos and videos",
+                            "Adds Download to a post's menu, below Copy link. It saves the photo or video, every page of a carousel too."}},
     };
 
     private SettingsPage() {

@@ -409,7 +409,7 @@ public class CoreParityTest {
         assertEquals("https://graph.facebook.com/logging_client_events",
                 policy.featureString(BfAbi.FS_DEFAULT_ANALYTICS_ADDRESS));
         assertEquals("https://127.0.0.1:1/", policy.featureString(BfAbi.FS_CLOSED_ADDRESS));
-        assertEquals(null, policy.featureString(38));
+        assertEquals(null, policy.featureString(52));
         assertEquals(null, policy.featureString(255));
 
         assertTrue(policy.adIdResult(AdIdInfo.class));
@@ -438,7 +438,7 @@ public class CoreParityTest {
         assertEquals("'%screenshot%'", policy.featureString(BfAbi.FS_SCREENSHOT_QUERY));
         assertEquals("SEARCH", policy.featureString(BfAbi.FS_PAGE_SEARCH));
         assertEquals("FEED", policy.featureString(BfAbi.FS_PAGE_FEED));
-        assertEquals(null, policy.featureString(38));
+        assertEquals(null, policy.featureString(52));
 
         // Each rule answers only its exact pattern; ambiguity installs nothing.
         assertTrue(policy.featureRule(BfAbi.FR_LINK_LAUNCHER, 1, 1, 1, 1));
@@ -450,7 +450,7 @@ public class CoreParityTest {
         assertEquals(false, policy.featureRule(BfAbi.FR_SCREENSHOT, 2, 1));
         assertTrue(policy.featureRule(BfAbi.FR_SWIPE_SEARCH, 1, 1, 1));
         assertEquals(false, policy.featureRule(BfAbi.FR_SWIPE_SEARCH, 1, 0, 1));
-        assertEquals(false, policy.featureRule(21, 1, 1));
+        assertEquals(false, policy.featureRule(25, 1, 1));
         assertEquals(false, policy.featureRule(255));
 
         my.github.MrxSiN.threadshideads.settings.LinkCleanerProbe probe =
@@ -551,6 +551,36 @@ public class CoreParityTest {
             assertEquals(false, policy.featureRule(rule, 1, 0));
             assertEquals(false, policy.featureRule(rule, 2, 1));
         }
+    }
+
+    @Test
+    public void downloadRowNeedsOneOfEachPartAndTheSwitch() throws Exception {
+        Policy policy = TestCore.policy();
+        String[] keys = {"Internal: Post Info", "threads_icons_cotton_link_outline_24",
+                "threads_icons_cotton_arrow_download_outline_24", "copy_link", "carousel_media", "video_versions",
+                "image_versions2", "candidates", "url", "linked_inline_media", "share_info",
+                "quoted_attachment_post", "reposted_post", "quoted_post"};
+        for (int i = 0; i < keys.length; i++) {
+            assertEquals(keys[i], policy.featureString(BfAbi.FS_POST_MENU + i));
+        }
+        assertEquals(BfAbi.FS_QUOTED_POST, BfAbi.FS_POST_MENU + keys.length - 1);
+
+        assertTrue(policy.featureRule(BfAbi.FR_SAVE_SITE, 1, 1, 1, 1, 1, 1));
+        for (int part = 0; part < 6; part++) {
+            for (int count : new int[] {0, 2}) {
+                int[] facts = {1, 1, 1, 1, 1, 1};
+                facts[part] = count;
+                assertEquals("part " + part + " x" + count, false, policy.featureRule(BfAbi.FR_SAVE_SITE, facts));
+            }
+        }
+        assertTrue(policy.featureRule(BfAbi.FR_SAVE_DISMISS, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SAVE_DISMISS, 0));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SAVE_DISMISS, 2));
+        assertTrue(policy.featureRule(BfAbi.FR_SAVE_ROW, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SAVE_ROW, 0, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SAVE_ROW, 1, 0));
+        assertTrue(policy.featureRule(BfAbi.FR_SAVE_VIDEO, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SAVE_VIDEO, 0));
     }
 
     @SuppressWarnings("unused")

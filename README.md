@@ -114,6 +114,7 @@ Threads' own row so it matches the page. It opens a page of switches:
 | Hide suggested accounts | off | Takes the rows of accounts to follow out of the feed. |
 | Hide suggested threads | off | Hides the related threads under a post's replies. |
 | Comment spam filter | off | Hides replies with a link, or with any of your filter words (set in the Filter words row). Words match anywhere in a reply, ignoring case, so "tak" also hides "takut". Only a reply's own post is judged; replies under it stay with it. |
+| Save photos and videos | off | Adds Download to a post's menu, below Copy link. It saves the post's photo or video, every page of a carousel, to Pictures/Threads or Movies/Threads. A post with no media of its own saves the post it links, attaches, reposts or quotes. |
 | Disable video autoplay | off | Videos in posts wait; tapping one opens it full screen, where it plays. |
 | Hide ghost-post bubbles | off | Hides the row of ghost post bubbles at the top of the feed. |
 

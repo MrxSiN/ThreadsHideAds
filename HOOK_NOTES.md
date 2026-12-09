@@ -564,3 +564,41 @@ tap opens (EXECUTED). The hook clears `play` unless the screen is the viewer.
   full URL.
 - The author's own "link in replies" continuation is a reply too, so the
   filter hides it.
+
+## Threads 458.0.0.54.164: save photos and videos (from HushThreads)
+
+- Menu: the post's "…" sheet is the lambda `X.0Qeu.invoke(Object,Object)`,
+  unique by the string `Internal: Post Info`. Its fields hold the Activity
+  (A00), Context (A01), the controller `X.099L` (A09) and the post `X.007H`
+  (A0C).
+- Row: Copy link is drawn by `X.03IY.A0A(X.00ZH composer, X.00QT modifier,
+  X.00fN style, X.10za icon, String label)`; the icon comes from
+  `X.0Qeu.A00(composer, int drawable)`. The menu's static calls give the
+  row (void, five arguments, last `String`), icon builder (`(composer,
+  int)` returning the row's icon type), click modifier
+  `X.0223.A0X(modifier, role, Object, String, boolean)`, role builder
+  `X.0026.A0j(int)` and the base modifier `X.00tM.A02` (static, a modifier,
+  not declared on the modifier interface; `X.00QT.A00`, the empty modifier,
+  is left out). Each must be unique (rule 21).
+- Icons are found by resource name, because string resource names are
+  obfuscated: `threads_icons_cotton_link_outline_24` marks Copy link's row,
+  and the Download row uses `threads_icons_cotton_arrow_download_outline_24`.
+- Closing: Copy link's click (`X.0353`, the one using `copy_link`) ends with
+  the controller's no-argument `X.099L.A1z()`; the Download click calls the
+  same method (rule 22).
+- Media: from the post's Pando tree, `carousel_media` pages or the post
+  itself; per page, the first https `video_versions` url, else
+  `image_versions2` -> `candidates[0]` -> `url` (Threads lists the largest
+  first). A post with no media tries `text_post_app_info` ->
+  `linked_inline_media`, then `share_info` -> `quoted_attachment_post`,
+  `reposted_post`, `quoted_post`.
+- Device run 2026-12-09 (EXECUTED, Threads 458.0.0.54.164): discovery logged
+  `Save row added below Copy link`; the row showed below Copy link with the
+  download icon. A photo post saved a 1320x1060 JPEG of the post's image to
+  Pictures/Threads; a video post saved a 3.9 MB MP4 (`ftypisom`) to
+  Movies/Threads; the log showed `post media saved` for each. The menu was
+  seen closing after the photo save; after the video save the phone was in
+  use, so that close is NOT RUN. A quote post (before the shared-post fallback) showed
+  "Nothing to save in this post".
+- NOT RUN: a carousel post, and a quote, repost or link post with the
+  shared-post fallback (the phone was in use).

@@ -19,6 +19,7 @@ import my.github.MrxSiN.threadshideads.settings.FeatureSwitches;
 import my.github.MrxSiN.threadshideads.settings.ControlHooks;
 import my.github.MrxSiN.threadshideads.settings.LinkHooks;
 import my.github.MrxSiN.threadshideads.settings.LookHooks;
+import my.github.MrxSiN.threadshideads.settings.SaveMediaHooks;
 import my.github.MrxSiN.threadshideads.settings.SuggestionHooks;
 import my.github.MrxSiN.threadshideads.settings.PrivacyHooks;
 import my.github.MrxSiN.threadshideads.settings.SettingsRowHooks;
@@ -269,6 +270,7 @@ public final class ModelHookInstaller {
                 LookHooks.installGhostTray(policy, bridge, classLoader);
                 LookHooks.installVideoStart(policy, bridge, classLoader);
                 SuggestionHooks.installSuggestedUnit(policy, bridge, classLoader);
+                SaveMediaHooks.install(policy, bridge, classLoader);
             }
         };
     }

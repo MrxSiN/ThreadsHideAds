@@ -225,6 +225,20 @@ public final class BfAbi {
     public static final int FS_LINK_PREVIEW = 35;
     public static final int FS_LINK_SCHEME = 36;
     public static final int FS_LINK_WWW = 37;
+    public static final int FS_POST_MENU = 38;
+    public static final int FS_COPY_LINK_ICON = 39;
+    public static final int FS_SAVE_ICON = 40;
+    public static final int FS_COPY_LINK_CLICK = 41;
+    public static final int FS_CAROUSEL_MEDIA = 42;
+    public static final int FS_VIDEO_VERSIONS = 43;
+    public static final int FS_IMAGE_VERSIONS = 44;
+    public static final int FS_CANDIDATES = 45;
+    public static final int FS_URL = 46;
+    public static final int FS_LINKED_MEDIA = 47;
+    public static final int FS_SHARE_INFO = 48;
+    public static final int FS_QUOTED_ATTACHMENT = 49;
+    public static final int FS_REPOSTED_POST = 50;
+    public static final int FS_QUOTED_POST = 51;
     public static final int FR_LINK_LAUNCHER = 0;
     public static final int FR_LINK_OUTSIDE = 1;
     public static final int FR_LINK_UNWRAP = 2;
@@ -246,4 +260,8 @@ public final class BfAbi {
     public static final int FR_HIDE_RELATED = 18;
     public static final int FR_SPAM_LINK = 19;
     public static final int FR_SPAM_WORD = 20;
+    public static final int FR_SAVE_SITE = 21;
+    public static final int FR_SAVE_DISMISS = 22;
+    public static final int FR_SAVE_ROW = 23;
+    public static final int FR_SAVE_VIDEO = 24;
 }

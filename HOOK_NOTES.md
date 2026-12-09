@@ -553,3 +553,14 @@ tap opens (EXECUTED). The hook clears `play` unless the screen is the viewer.
   the switch on and the word `tak`, the log showed `spam replies removed` and
   the reply "tak sirap, teh o ekkk" was gone; captions read correctly.
   First-post-only on screen and the link path: NOT RUN (device not connected).
+- Device run 2026-12-09 (EXECUTED, Threads 458.0.0.54.164, first-post-only
+  build): a notateslaapp post with three replies. Switch off: the author's
+  "Release Notes: notateslaapp.com/softw…" reply, "Finally", and a reply about
+  a "pounding headache" all showed. Switch on with no words: the log showed
+  `spam replies removed` on a like post, so the link rule acts by itself.
+  Switch on with the word `HeadAche`: only "Finally" showed; the log removed
+  1, then 2 replies across the two response builds. The link reply has no
+  `://` or `www.` on screen, so it was caught by the preview or the caption's
+  full URL.
+- The author's own "link in replies" continuation is a reply too, so the
+  filter hides it.

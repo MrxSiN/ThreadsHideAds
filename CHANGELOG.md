@@ -18,7 +18,8 @@
   rules 16 to 18). Not yet seen acting on a device: none came up in testing.
 - Comment spam filter, off by default, with a Filter words row (OP 0x2C rules
   19 and 20). Words match as case-insensitive substrings; only a reply's own
-  post is judged. Word removal seen on a device; links not yet.
+  post is judged, so an author's own "link in replies" reply is hidden too.
+  Link and word removal seen on a device.
 - Disable video autoplay, off by default: every player start but the
   full-screen viewer's is held (OP 0x2C rules 14 and 15).
 - Where discovery found a hook is kept per Threads build (rule 13), so the

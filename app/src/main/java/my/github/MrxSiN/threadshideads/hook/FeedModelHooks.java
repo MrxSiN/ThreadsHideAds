@@ -10,6 +10,7 @@ import my.github.MrxSiN.threadshideads.bridge.BfAbi;
 import my.github.MrxSiN.threadshideads.bridge.Policy;
 import my.github.MrxSiN.threadshideads.core.ModuleLog;
 import my.github.MrxSiN.threadshideads.settings.FeatureSwitches;
+import my.github.MrxSiN.threadshideads.settings.SuggestionHooks;
 import my.github.MrxSiN.threadshideads.core.ModuleRuntime;
 import my.github.MrxSiN.threadshideads.core.ModuleStats;
 
@@ -48,6 +49,7 @@ public final class FeedModelHooks {
 
         ModuleRuntime.hook(method, id, chain -> {
             Object[] args = chain.getArgs().toArray();
+            SuggestionHooks.dropSuggested(args, method.toString());
             ChainCallFrame frame = new ChainCallFrame(args, parameterTypes, returnType);
             before(method, frame);
             try {
@@ -136,6 +138,10 @@ public final class FeedModelHooks {
     }
 
     private boolean keepOut(Object item) {
+        if (SuggestionHooks.suggested(item)) {
+            FeatureSwitches.acted("suggested accounts kept out of a one-item write");
+            return true;
+        }
         if (!FeatureSwitches.on(BfAbi.FEATURE_AD_CACHE_HOOKS)) {
             return false;
         }

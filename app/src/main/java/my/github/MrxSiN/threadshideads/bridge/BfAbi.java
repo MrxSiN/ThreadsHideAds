@@ -215,6 +215,9 @@ public final class BfAbi {
     public static final int FS_GHOST_TRAY_KEY = 25;
     public static final int FS_PLAYER_SOURCE = 26;
     public static final int FS_MEDIA_VIEWER = 27;
+    public static final int FS_SUGGESTED_USERS_MODEL = 28;
+    public static final int FS_REPLIES_RESPONSE = 29;
+    public static final int FS_RELATED_THREAD = 30;
     public static final int FR_LINK_LAUNCHER = 0;
     public static final int FR_LINK_OUTSIDE = 1;
     public static final int FR_LINK_UNWRAP = 2;
@@ -231,4 +234,7 @@ public final class BfAbi {
     public static final int FR_FOUND_CACHE = 13;
     public static final int FR_VIDEO_START = 14;
     public static final int FR_HOLD_VIDEO = 15;
+    public static final int FR_SUGGESTED_UNIT = 16;
+    public static final int FR_HIDE_SUGGESTED = 17;
+    public static final int FR_HIDE_RELATED = 18;
 }

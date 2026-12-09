@@ -19,6 +19,7 @@ import my.github.MrxSiN.threadshideads.settings.FeatureSwitches;
 import my.github.MrxSiN.threadshideads.settings.ControlHooks;
 import my.github.MrxSiN.threadshideads.settings.LinkHooks;
 import my.github.MrxSiN.threadshideads.settings.LookHooks;
+import my.github.MrxSiN.threadshideads.settings.SuggestionHooks;
 import my.github.MrxSiN.threadshideads.settings.PrivacyHooks;
 import my.github.MrxSiN.threadshideads.settings.SettingsRowHooks;
 
@@ -136,6 +137,7 @@ public final class ModelHookInstaller {
             ControlHooks.installScreenCaptureCallback();
             LookHooks.installPureBlackWindow(policy);
             LookHooks.installFound(policy, context, classLoader);
+            SuggestionHooks.installFound(policy, context, classLoader);
         }
         FeedModelHooks hooks = new FeedModelHooks(policy);
         DexKitBridge bridge = null;
@@ -266,6 +268,7 @@ public final class ModelHookInstaller {
                 LookHooks.installPureBlack(policy, bridge, classLoader);
                 LookHooks.installGhostTray(policy, bridge, classLoader);
                 LookHooks.installVideoStart(policy, bridge, classLoader);
+                SuggestionHooks.installSuggestedUnit(policy, bridge, classLoader);
             }
         };
     }

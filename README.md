@@ -111,6 +111,8 @@ Threads' own row so it matches the page. It opens a page of switches:
 | Pure black dark mode | off | Dark mode's #101010 background is black. |
 | Exact post timestamps | off | Posts show their date and time instead of 3h or 2d. |
 | Maximum image quality | off | Photos load in the largest size Threads has. |
+| Hide suggested accounts | off | Takes the rows of accounts to follow out of the feed. |
+| Hide suggested threads | off | Hides the related threads under a post's replies. |
 | Disable video autoplay | off | Videos in posts wait; tapping one opens it full screen, where it plays. |
 | Hide ghost-post bubbles | off | Hides the row of ghost post bubbles at the top of the feed. |
 

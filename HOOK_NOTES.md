@@ -513,3 +513,21 @@ tap opens (EXECUTED). The hook clears `play` unless the screen is the viewer.
   at attach from the saved place. A feed video stayed still for 2 s (frame
   diff only on a poll's countdown); tapping it opened the viewer, which
   played it (frame diff across the video, progress bar moving).
+
+## Threads 458.0.0.54.164: suggested accounts and threads
+
+- Suggested accounts: the feed item parser (`unsafeParseFromJson` reading
+  `suggested_users`, `text_app_suggested_users_kickstart_unit`,
+  `suggested_shops` and others) parses each into the model whose constructor
+  names `XDTSuggestedUsers` (`X.021u`), and every one becomes the same feed
+  unit, the only class with a constructor taking that model (`X.0207`). Feed
+  list calls and one-item cache writes drop that unit while the switch is on.
+  Device run 2026-12-09: the unit was found and kept; no suggested accounts
+  came up in 40 screens of feed with the switch off either, so removal is
+  NOT RUN.
+- Suggested threads: `com.instagram.api.schemas.TextAppRepliesResponse` holds
+  three lists. A list whose entries are all `RelatedThreadIntf` is emptied.
+  Device run 2026-12-09: six reply pages were built through it; the replies
+  list held `Thread` entries and both other lists were empty, so the server
+  sent no related threads and removal is NOT RUN. The older posts Threads
+  shows under a post's replies did not come through this response.

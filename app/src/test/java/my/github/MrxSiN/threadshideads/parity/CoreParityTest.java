@@ -409,7 +409,7 @@ public class CoreParityTest {
         assertEquals("https://graph.facebook.com/logging_client_events",
                 policy.featureString(BfAbi.FS_DEFAULT_ANALYTICS_ADDRESS));
         assertEquals("https://127.0.0.1:1/", policy.featureString(BfAbi.FS_CLOSED_ADDRESS));
-        assertEquals(null, policy.featureString(28));
+        assertEquals(null, policy.featureString(31));
         assertEquals(null, policy.featureString(255));
 
         assertTrue(policy.adIdResult(AdIdInfo.class));
@@ -438,7 +438,7 @@ public class CoreParityTest {
         assertEquals("'%screenshot%'", policy.featureString(BfAbi.FS_SCREENSHOT_QUERY));
         assertEquals("SEARCH", policy.featureString(BfAbi.FS_PAGE_SEARCH));
         assertEquals("FEED", policy.featureString(BfAbi.FS_PAGE_FEED));
-        assertEquals(null, policy.featureString(28));
+        assertEquals(null, policy.featureString(31));
 
         // Each rule answers only its exact pattern; ambiguity installs nothing.
         assertTrue(policy.featureRule(BfAbi.FR_LINK_LAUNCHER, 1, 1, 1, 1));
@@ -450,7 +450,7 @@ public class CoreParityTest {
         assertEquals(false, policy.featureRule(BfAbi.FR_SCREENSHOT, 2, 1));
         assertTrue(policy.featureRule(BfAbi.FR_SWIPE_SEARCH, 1, 1, 1));
         assertEquals(false, policy.featureRule(BfAbi.FR_SWIPE_SEARCH, 1, 0, 1));
-        assertEquals(false, policy.featureRule(16, 1, 1));
+        assertEquals(false, policy.featureRule(19, 1, 1));
         assertEquals(false, policy.featureRule(255));
 
         my.github.MrxSiN.threadshideads.settings.LinkCleanerProbe probe =
@@ -515,6 +515,24 @@ public class CoreParityTest {
         assertEquals(false, policy.featureRule(BfAbi.FR_HOLD_VIDEO, 1, 1, 1));
         assertEquals(false, policy.featureRule(BfAbi.FR_HOLD_VIDEO, 0, 1, 0));
         assertEquals(false, policy.featureRule(BfAbi.FR_HOLD_VIDEO, 1, 0, 0));
+    }
+
+    @Test
+    public void suggestionsComeOutOnlyWhenFoundAndSwitchedOn() throws Exception {
+        Policy policy = TestCore.policy();
+        assertEquals("XDTSuggestedUsers", policy.featureString(BfAbi.FS_SUGGESTED_USERS_MODEL));
+        assertEquals("com.instagram.api.schemas.TextAppRepliesResponse", policy.featureString(BfAbi.FS_REPLIES_RESPONSE));
+        assertEquals("com.instagram.api.schemas.RelatedThreadIntf", policy.featureString(BfAbi.FS_RELATED_THREAD));
+        assertTrue(policy.featureRule(BfAbi.FR_SUGGESTED_UNIT, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SUGGESTED_UNIT, 1, 2));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SUGGESTED_UNIT, 2, 1));
+        assertTrue(policy.featureRule(BfAbi.FR_HIDE_SUGGESTED, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_HIDE_SUGGESTED, 0, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_HIDE_SUGGESTED, 1, 0));
+        // A list with anything but related threads in it, such as the replies, stays.
+        assertTrue(policy.featureRule(BfAbi.FR_HIDE_RELATED, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_HIDE_RELATED, 1, 0));
+        assertEquals(false, policy.featureRule(BfAbi.FR_HIDE_RELATED, 0, 1));
     }
 
     @SuppressWarnings("unused")

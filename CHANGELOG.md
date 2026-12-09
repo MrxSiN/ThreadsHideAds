@@ -14,6 +14,8 @@
   timestamps, maximum image quality and hiding the ghost post row on the feed.
   Found by shape on Threads 458 (OP 0x2C rules 8–12); ported from HushThreads'
   findings (GPL-3.0).
+- Hide suggested accounts and hide suggested threads, off by default (OP 0x2C
+  rules 16 to 18). Not yet seen acting on a device: none came up in testing.
 - Disable video autoplay, off by default: every player start but the
   full-screen viewer's is held (OP 0x2C rules 14 and 15).
 - Where discovery found a hook is kept per Threads build (rule 13), so the

@@ -426,3 +426,42 @@ Evidence (2026-11-27, Pixel 8 Pro, debug build):
   stored `feature_1 = 1` in `threadshideads_settings`. A section header
   reading "Ads" was collapsed by the rendered-label fallback, so the section
   is called "Feed".
+
+## Threads 458.0.0.54.164: links, screenshots, swipe to Search
+
+- Links: `ThreadsBrowserLauncher` keeps its log string ("cookie injection
+  failed; system WebView unavailable"). The launcher is a static method taking
+  its own class and a boolean (`X.0KtR.A00`); the class holds one `Context`
+  and the link `String`. Tapped links arrive wrapped in
+  `l.threads.com/?u=<link>&e=...`. Shared post links come from
+  `XDTPermalinkResponse`'s `unsafeParseFromJson` (`X.06ZG`).
+- Screenshots: a `ContentObserver.onChange` that queries `'%screenshot%'`, and
+  void reports holding "Reporting screenshot: %s -> %s" /
+  `ig_android_screenshot_path_parse_fail`. On Android 14+ Threads also calls
+  `Activity.registerScreenCaptureCallback`.
+- Swipe to Search: the home pager's page enums carry `FEED` and `SEARCH`
+  constants. A method reading `SEARCH` checks a boolean flag first
+  (`X.02hM.A06`); the flag is set in its class's constructor.
+- Device run 2026-12-09 (Pixel, debug build): EXECUTED. All four hooks
+  installed. A right-to-left swipe on the feed stayed on the feed (the
+  left-to-right swipe still opens Threads' Feeds drawer); a screenshot was not
+  reported; tapping a bio link stripped the `l.threads.com` redirect and, with
+  *Open links externally* on, opened the default link handler.
+
+### Not shipped: video autoplay and feed refresh
+
+- Autoplay: `IgVideoPlayerImpl.prepareVideo autoPlay:` marks a prepare method
+  (`X.0783.A0U`) whose request carries a boolean read first. Clearing it did
+  not stop feed videos: with the hook acting, two frames 3 s apart differed
+  only inside the video (MEASURED). Feed videos play from the Compose
+  `PostVideo` lambda (`X.04c4`) through `X.0C94.A00`, which takes its own
+  booleans; that is the next place to look.
+- Feed refresh: skipping the main activity's hot-start handler
+  ("badge_decision") and the `RESET_TO_MAIN_FEED` reset did not keep the
+  place; after 200 s in the background Threads showed "Lose your place in
+  feed? Back" (EXECUTED). The server's `XDTFeedRefreshInstructions` timers
+  (`warm_start_refresh_timer_in_s`, `auto_refresh_timer_in_s`, ...; parser
+  `X.0E8c`) were not parsed in that run, and nothing reads them but the generic
+  tree accessor, so the warm-start timer likely comes from MobileConfig. Fetch
+  reasons are the `X.03sz` enum (`WARM_START`, `AUTO_REFRESH`, ...);
+  `MainFeedViewModel.DXO` handles user refreshes (gesture, logo tap).

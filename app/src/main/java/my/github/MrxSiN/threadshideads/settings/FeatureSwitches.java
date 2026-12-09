@@ -62,4 +62,13 @@ public final class FeatureSwitches {
         }
         return fresh;
     }
+
+    private static final java.util.Set<String> ACTED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Logs the first time a feature hook changes what Threads does, once per process. */
+    public static void acted(String what) {
+        if (ACTED.add(what)) {
+            my.github.MrxSiN.threadshideads.core.ModuleLog.log("Feature acted: " + what);
+        }
+    }
 }

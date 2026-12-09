@@ -31,8 +31,9 @@ The checker rejects any source whose pointer can leave its tape.
    counters (`pc`, `ic`, `pa`, `ia` 31, `mg` 32, `na` 33) and the statistics totals with
    their rate-limit cycle counters. Feature switches (`OP_FEATURE`) are not
    kept here: the host stores them in the app's preferences and passes the
-   stored value with each request; ops 0x22–0x2B use only scratch cells
-   (`L` 87..97 for their arguments and answer).
+   stored value with each request; ops 0x22–0x2C use only scratch cells
+   (`L` 87..97 for their arguments and answer; 0x2C takes the rule id in 87,
+   uses 88..90 for its case test and the facts in 91..96, and answers in 97).
 2. **Request header**: major, minor, opcode, flags, length (2), id (2). In core
    these start at 64 (`maj`); in the other programs at 0.
 3. **Capability registers** (detect, sanitize, nested, pando): `st` (reply

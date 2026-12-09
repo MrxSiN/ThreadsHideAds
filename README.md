@@ -104,6 +104,10 @@ Threads' own row so it matches the page. It opens a page of switches:
 | Native ad detection | on | Also asks Threads' own ad check on Media. |
 | Remove advertising ID | on | Threads reads a zero advertising ID with ad tracking limited. |
 | Disable analytics | on | Threads' usage reports go to a closed local address. |
+| Disable swipe to Search | off | A sideways swipe on the feed no longer opens Search. |
+| Remove link tracking | off | Skips Threads' `l.threads.com` redirect and drops tracking keys (`fbclid`, `igsh`, …) from links you open and share. |
+| Block screenshot detection | off | Threads isn't told when you take a screenshot. |
+| Open links externally | off | Links open in your default browser; Threads, Instagram and Facebook links stay in Threads. |
 
 A switch applies to what Threads does next; restart Threads to be sure. The row's composables are found by shape; if
 discovery is ambiguous the row is not added and the switches keep their defaults.

@@ -833,6 +833,19 @@ public final class Policy {
                 Math.min(method.getParameterTypes().length, 255));
     }
 
+    /**
+     * One of the core's feature rules ({@code BfAbi.FR_*}): true when {@code facts}, each 0..255,
+     * equal that rule's pattern. Counts past 255 are sent as 255.
+     */
+    public boolean featureRule(int rule, int... facts) {
+        int[] values = new int[facts.length + 1];
+        values[0] = rule;
+        for (int i = 0; i < facts.length; i++) {
+            values[i + 1] = Math.max(0, Math.min(facts[i], 255));
+        }
+        return flags(BfAbi.OP_FEATURE_RULE, values);
+    }
+
     /** Sends {@code values} as bytes to a core op answering one boolean byte. */
     private boolean flags(int opcode, int... values) {
         final NativeCore core = core(true);

@@ -409,7 +409,7 @@ public class CoreParityTest {
         assertEquals("https://graph.facebook.com/logging_client_events",
                 policy.featureString(BfAbi.FS_DEFAULT_ANALYTICS_ADDRESS));
         assertEquals("https://127.0.0.1:1/", policy.featureString(BfAbi.FS_CLOSED_ADDRESS));
-        assertEquals(null, policy.featureString(6));
+        assertEquals(null, policy.featureString(20));
         assertEquals(null, policy.featureString(255));
 
         assertTrue(policy.adIdResult(AdIdInfo.class));
@@ -424,6 +424,46 @@ public class CoreParityTest {
         assertTrue(policy.analyticsDefault(Object.class.getDeclaredMethod("toString")));
         assertEquals(false, policy.analyticsDefault(Object.class.getDeclaredMethod("hashCode")));
         assertEquals(false, policy.analyticsDefault(String.class.getDeclaredMethod("concat", String.class)));
+    }
+
+    @Test
+    public void batchTwoStringsAndRules() throws Exception {
+        Policy policy = TestCore.policy();
+        assertEquals("l.threads.com l.instagram.com l.facebook.com", policy.featureString(BfAbi.FS_LINK_REDIRECT_HOSTS));
+        assertEquals("u", policy.featureString(BfAbi.FS_LINK_REDIRECT_PARAM));
+        assertEquals("fbclid igsh igshid igsi", policy.featureString(BfAbi.FS_TRACKING_ALWAYS));
+        assertEquals("xmt slof", policy.featureString(BfAbi.FS_TRACKING_META));
+        assertEquals("ThreadsBrowserLauncher: cookie injection failed; system WebView unavailable",
+                policy.featureString(BfAbi.FS_BROWSER_LAUNCHER_LOG));
+        assertEquals("'%screenshot%'", policy.featureString(BfAbi.FS_SCREENSHOT_QUERY));
+        assertEquals("SEARCH", policy.featureString(BfAbi.FS_PAGE_SEARCH));
+        assertEquals("FEED", policy.featureString(BfAbi.FS_PAGE_FEED));
+        assertEquals(null, policy.featureString(20));
+
+        // Each rule answers only its exact pattern; ambiguity installs nothing.
+        assertTrue(policy.featureRule(BfAbi.FR_LINK_LAUNCHER, 1, 1, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_LINK_LAUNCHER, 1, 1, 2, 1));
+        assertTrue(policy.featureRule(BfAbi.FR_LINK_OUTSIDE, 1, 1, 0));
+        assertEquals(false, policy.featureRule(BfAbi.FR_LINK_OUTSIDE, 1, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_LINK_OUTSIDE, 0, 1, 0));
+        assertTrue(policy.featureRule(BfAbi.FR_SCREENSHOT, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SCREENSHOT, 2, 1));
+        assertTrue(policy.featureRule(BfAbi.FR_SWIPE_SEARCH, 1, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SWIPE_SEARCH, 1, 0, 1));
+        assertEquals(false, policy.featureRule(8, 1, 1));
+        assertEquals(false, policy.featureRule(255));
+
+        my.github.MrxSiN.threadshideads.settings.LinkCleanerProbe probe =
+                new my.github.MrxSiN.threadshideads.settings.LinkCleanerProbe(policy);
+        assertEquals("https://example.com/a?keep=1",
+                probe.strip("https://l.threads.com/?u=https%3A%2F%2Fexample.com%2Fa%3Fkeep%3D1%26fbclid%3Dx&e=AT0"));
+        assertEquals("https://www.threads.com/@a/post/B", probe.strip("https://www.threads.com/@a/post/B?xmt=AQ&slof=1"));
+        assertEquals("https://example.com/?xmt=1#top", probe.strip("https://example.com/?xmt=1&igsh=2#top"));
+        assertEquals("https://example.com/p", probe.strip("https://example.com/p"));
+        assertTrue(probe.outside("https://example.com/", true));
+        assertEquals(false, probe.outside("https://www.instagram.com/p/x", true));
+        assertEquals(false, probe.outside("https://example.com/", false));
+        assertEquals(false, probe.outside("mailto:a@example.com", true));
     }
 
     @SuppressWarnings("unused")

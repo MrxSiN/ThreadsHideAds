@@ -116,7 +116,7 @@ public final class PrivacyHooks {
         ModuleLog.log("Analytics address hooks installed: " + hooked);
     }
 
-    private static Method resolve(MethodData data, ClassLoader classLoader) {
+    static Method resolve(MethodData data, ClassLoader classLoader) {
         try {
             return data.isMethod() ? data.getMethodInstance(classLoader) : null;
         } catch (Throwable ignored) {

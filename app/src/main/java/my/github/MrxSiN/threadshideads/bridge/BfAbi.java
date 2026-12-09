@@ -68,6 +68,7 @@ public final class BfAbi {
     public static final int OP_ANALYTICS_BUILDER = 41;
     public static final int OP_ANALYTICS_DECISION = 42;
     public static final int OP_ANALYTICS_DEFAULT = 43;
+    public static final int OP_FEATURE_RULE = 44;
     public static final int OP_RESET = 46;
     public static final int OP_VERSION = 47;
     public static final int OP_BOUNDARY_BEFORE = 48;
@@ -192,4 +193,26 @@ public final class BfAbi {
     public static final int FS_PIGEON_EVENTS_MARKER = 3;
     public static final int FS_DEFAULT_ANALYTICS_ADDRESS = 4;
     public static final int FS_CLOSED_ADDRESS = 5;
+    public static final int FS_LINK_REDIRECT_HOSTS = 6;
+    public static final int FS_LINK_REDIRECT_PARAM = 7;
+    public static final int FS_TRACKING_ALWAYS = 8;
+    public static final int FS_TRACKING_META = 9;
+    public static final int FS_META_HOSTS = 10;
+    public static final int FS_BROWSER_LAUNCHER_LOG = 11;
+    public static final int FS_POST_LINK_PARSER = 12;
+    public static final int FS_POST_LINK_TYPE = 13;
+    public static final int FS_POST_LINK_FIELD = 14;
+    public static final int FS_SCREENSHOT_QUERY = 15;
+    public static final int FS_SCREENSHOT_REPORT = 16;
+    public static final int FS_SCREENSHOT_PARSE_FAIL = 17;
+    public static final int FS_PAGE_FEED = 18;
+    public static final int FS_PAGE_SEARCH = 19;
+    public static final int FR_LINK_LAUNCHER = 0;
+    public static final int FR_LINK_OUTSIDE = 1;
+    public static final int FR_LINK_UNWRAP = 2;
+    public static final int FR_DROP_ALWAYS = 3;
+    public static final int FR_DROP_ON_META = 4;
+    public static final int FR_POST_LINK_PARSER = 5;
+    public static final int FR_SCREENSHOT = 6;
+    public static final int FR_SWIPE_SEARCH = 7;
 }

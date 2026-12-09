@@ -41,12 +41,21 @@ final class SettingsPage {
                     new Object[] {BfAbi.FEATURE_AD_CACHE_HOOKS, "Additional ad-cache hooks",
                             "Keeps ads out of the single posts Threads writes into your feed cache."},
                     new Object[] {BfAbi.FEATURE_NATIVE_AD_CHECK, "Native ad detection",
-                            "Also uses Threads' own check to tell when a post is an ad."}},
+                            "Also uses Threads' own check to tell when a post is an ad."},
+                    new Object[] {BfAbi.FEATURE_DISABLE_SWIPE_SEARCH, "Disable swipe to Search",
+                            "A sideways swipe on your feed no longer opens Search."}},
             {"Privacy",
                     new Object[] {BfAbi.FEATURE_REMOVE_AD_ID, "Remove advertising ID",
                             "Threads gets a zero advertising ID with ad tracking limited."},
                     new Object[] {BfAbi.FEATURE_DISABLE_ANALYTICS, "Disable analytics",
-                            "Sends Threads' usage reports to an address on your phone that answers nothing."}},
+                            "Sends Threads' usage reports to an address on your phone that answers nothing."},
+                    new Object[] {BfAbi.FEATURE_REMOVE_LINK_TRACKING, "Remove link tracking",
+                            "Strips tracking from links you open and share, and skips Threads' link redirect."},
+                    new Object[] {BfAbi.FEATURE_SCREENSHOT_DETECTION, "Block screenshot detection",
+                            "Threads isn't told when you take a screenshot."}},
+            {"Links",
+                    new Object[] {BfAbi.FEATURE_OPEN_LINKS_EXTERNALLY, "Open links externally",
+                            "Links open in your browser. Threads, Instagram and Facebook links stay in Threads."}},
     };
 
     private SettingsPage() {

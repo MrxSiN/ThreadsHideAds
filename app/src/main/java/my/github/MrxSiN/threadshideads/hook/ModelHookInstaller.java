@@ -16,6 +16,8 @@ import my.github.MrxSiN.threadshideads.core.ModuleLog;
 import my.github.MrxSiN.threadshideads.discovery.FeedBoundaryFinder;
 import my.github.MrxSiN.threadshideads.discovery.FeedCacheLocator;
 import my.github.MrxSiN.threadshideads.settings.FeatureSwitches;
+import my.github.MrxSiN.threadshideads.settings.ControlHooks;
+import my.github.MrxSiN.threadshideads.settings.LinkHooks;
 import my.github.MrxSiN.threadshideads.settings.PrivacyHooks;
 import my.github.MrxSiN.threadshideads.settings.SettingsRowHooks;
 
@@ -130,6 +132,7 @@ public final class ModelHookInstaller {
         FeatureSwitches.init(context);
         if (FEATURES_STARTED.compareAndSet(false, true)) {
             PrivacyHooks.installAdId(policy, classLoader);
+            ControlHooks.installScreenCaptureCallback();
         }
         FeedModelHooks hooks = new FeedModelHooks(policy);
         DexKitBridge bridge = null;
@@ -251,6 +254,10 @@ public final class ModelHookInstaller {
             } finally {
                 SettingsRowHooks.install(policy, bridge, classLoader);
                 PrivacyHooks.installAnalytics(policy, bridge, classLoader);
+                LinkHooks.installLauncher(policy, bridge, classLoader);
+                LinkHooks.installPostLinks(policy, bridge, classLoader);
+                ControlHooks.installScreenshots(policy, bridge, classLoader);
+                ControlHooks.installSwipeSearch(policy, bridge, classLoader);
             }
         };
     }

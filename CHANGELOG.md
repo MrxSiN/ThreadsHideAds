@@ -8,6 +8,9 @@
   (OP 0x23–0x26).
 - Switches: additional ad-cache hooks and native ad detection (on), remove
   advertising ID (on, OP 0x27–0x28), disable analytics (on, OP 0x29–0x2B).
+- More switches, all off by default: disable swipe to Search, remove link
+  tracking, block screenshot detection and open links externally. Each hook is found by unobfuscated strings and shape; the
+  core decides from the shape facts (OP 0x2C) and which link keys to drop.
 - Threads 457: the primary feed boundary gained `(int, boolean)`; the shape now
   takes three or more parameters.
 - One-item feed cache writes (add, insert after a post, replace) and For You's

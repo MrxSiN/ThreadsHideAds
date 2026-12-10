@@ -20,6 +20,7 @@ import X.Shapes;
 import X.TreeModel;
 import com.facebook.pando.TreeJNI;
 import com.instagram.model.ImmutableList;
+import my.github.MrxSiN.threadshideads.bridge.BfAbi;
 import my.github.MrxSiN.threadshideads.bridge.Policy;
 import my.github.MrxSiN.threadshideads.bridge.TestCore;
 import my.github.MrxSiN.threadshideads.legacy.LegacyRules;
@@ -285,6 +286,341 @@ public class CoreParityTest {
         policy.permalinkAdsMethod(fetch);
         policy.reset();
         assertEquals(Policy.DECISION_NONE, policy.permalinkAdsDecision());
+    }
+
+    /** Shapes of the feed cache, its handler, a feed item and Media (Threads 457). */
+    static final class Item {
+        Media A06() { return null; }
+        static Media wrap(Item item) { return null; }
+        Media withArg(int index) { return null; }
+        Object other() { return null; }
+    }
+
+    static final class Media {
+        boolean isAd() { return false; }
+        static boolean isAdStatic() { return false; }
+        boolean takesArg(Object o) { return false; }
+        Boolean boxed() { return null; }
+    }
+
+    abstract static class Handler {
+        Integer DKX(Item item, int position) { return null; }
+        abstract Integer declared(Item item, int position);
+        Integer primitiveFirst(int item, int position) { return null; }
+        Integer three(Item item, int position, int more) { return null; }
+        Boolean wrongAnswer(Item item, int position) { return null; }
+        Integer longPosition(Item item, long position) { return null; }
+    }
+
+    static final class Cache {
+        Object A0U(Item item, Object continuation) { return null; }
+        public Object A0R(Item item, Object a, Object b, String c, Object continuation) { return null; }
+        static Object staticWrite(Item item, Object continuation) { return null; }
+        private Object privateWrite(Item item, Object continuation) { return null; }
+        void voidWrite(Item item) { }
+        Object listWrite(List<?> items, Object continuation) { return null; }
+        Object noArgs() { return null; }
+    }
+
+    @Test
+    public void itemInsertWritesAndNativeCheck() throws Exception {
+        Policy policy = TestCore.policy();
+        assertEquals("com.instagram.barcelona.feed.data.cache.BarcelonaFeedCacheHandler",
+                policy.constString(Policy.TABLE_NAMES, Policy.NAME_FEED_CACHE_HANDLER));
+        assertEquals("com.instagram.barcelona.feed.data.cache.BarcelonaFeedCache",
+                policy.constString(Policy.TABLE_NAMES, Policy.NAME_FEED_CACHE));
+        assertEquals("com.instagram.feed.media.Media", policy.constString(Policy.TABLE_NAMES, Policy.NAME_MEDIA));
+        assertEquals("injected", policy.constString(Policy.TABLE_NAMES, Policy.NAME_INJECTED_KEY));
+
+        for (Method method : Handler.class.getDeclaredMethods()) {
+            assertEquals(method.toGenericString(), method.getName().equals("DKX"), policy.itemInsertMethod(method));
+        }
+        assertEquals(Policy.DECISION_INSTALL, policy.itemInsertDecision());
+        assertEquals(Policy.DECISION_NONE, policy.itemInsertDecision());
+        Method insert = Handler.class.getDeclaredMethod("DKX", Item.class, int.class);
+        policy.itemInsertMethod(insert);
+        policy.itemInsertMethod(insert);
+        assertEquals(Policy.DECISION_AMBIGUOUS, policy.itemInsertDecision());
+
+        for (Method method : Cache.class.getDeclaredMethods()) {
+            boolean expected = method.getName().equals("A0U") || method.getName().equals("A0R");
+            assertEquals(method.toGenericString(), expected, policy.itemWriteMethod(method, Item.class));
+            assertEquals(method.toGenericString(), false, policy.itemWriteMethod(method, Media.class));
+        }
+
+        for (Method method : Item.class.getDeclaredMethods()) {
+            assertEquals(method.toGenericString(), method.getName().equals("A06"),
+                    policy.mediaGetterMethod(method, Media.class));
+        }
+        assertEquals(Policy.DECISION_INSTALL, policy.mediaGetterDecision());
+        for (Method method : Media.class.getDeclaredMethods()) {
+            assertEquals(method.toGenericString(), method.getName().equals("isAd"), policy.nativeAdMethod(method));
+        }
+        assertEquals(Policy.DECISION_INSTALL, policy.nativeAdDecision());
+        assertEquals(Policy.DECISION_NONE, policy.nativeAdDecision());
+
+        // Counters are persistent and cleared by reset.
+        policy.itemInsertMethod(insert);
+        policy.mediaGetterMethod(Item.class.getDeclaredMethod("A06"), Media.class);
+        policy.nativeAdMethod(Media.class.getDeclaredMethod("isAd"));
+        policy.reset();
+        assertEquals(Policy.DECISION_NONE, policy.itemInsertDecision());
+        assertEquals(Policy.DECISION_NONE, policy.mediaGetterDecision());
+        assertEquals(Policy.DECISION_NONE, policy.nativeAdDecision());
+
+        assertEquals(false, policy.itemAction(false, false));
+        assertEquals(true, policy.itemAction(true, false));
+        assertEquals(true, policy.itemAction(false, true));
+        assertEquals(true, policy.itemAction(true, true));
+    }
+
+    @Test
+    public void settingsRowDiscovery() throws Exception {
+        Policy policy = TestCore.policy();
+        Method text = SettingsShapes.class.getDeclaredMethod("text", Object.class, Object.class, Integer.class,
+                kotlin.jvm.functions.Function0.class, int.class, int.class, int.class, int.class, boolean.class);
+        Method title = SettingsShapes.class.getDeclaredMethod("title", Object.class, Object.class, String.class,
+                String.class, kotlin.jvm.functions.Function0.class, int.class, int.class, int.class, boolean.class);
+        Method other = SettingsShapes.class.getDeclaredMethod("other", String.class, Object.class, String.class,
+                String.class, kotlin.jvm.functions.Function0.class, int.class, int.class, int.class, boolean.class);
+        assertTrue(policy.settingsTextRow(text));
+        assertEquals(false, policy.settingsTextRow(title));
+        assertTrue(policy.settingsTitleRow(title, text));
+        assertEquals(false, policy.settingsTitleRow(text, text));
+        assertEquals(false, policy.settingsTitleRow(other, text));
+        assertTrue(policy.settingsAnchor("MORE"));
+        for (String name : new String[] {"", "MOR", "MOREX", "ABOUT", "more", "HELP"}) {
+            assertEquals(name, false, policy.settingsAnchor(name));
+        }
+        assertTrue(policy.settingsDecision(1, 1, 1));
+        assertEquals(false, policy.settingsDecision(0, 1, 1));
+        assertEquals(false, policy.settingsDecision(1, 2, 1));
+        assertEquals(false, policy.settingsDecision(1, 1, 300));
+    }
+
+    @Test
+    public void batchOneFeatureNamesAndShapes() throws Exception {
+        Policy policy = TestCore.policy();
+        assertEquals("com.google.android.gms.ads.identifier.AdvertisingIdClient$Info",
+                policy.featureString(BfAbi.FS_AD_ID_RESULT_CLASS));
+        assertEquals("00000000-0000-0000-0000-000000000000", policy.featureString(BfAbi.FS_ZERO_AD_ID));
+        assertEquals("/pigeon_nest", policy.featureString(BfAbi.FS_PIGEON_BATCH_MARKER));
+        assertEquals("/logging_client_events", policy.featureString(BfAbi.FS_PIGEON_EVENTS_MARKER));
+        assertEquals("https://graph.facebook.com/logging_client_events",
+                policy.featureString(BfAbi.FS_DEFAULT_ANALYTICS_ADDRESS));
+        assertEquals("https://127.0.0.1:1/", policy.featureString(BfAbi.FS_CLOSED_ADDRESS));
+        assertEquals(null, policy.featureString(57));
+        assertEquals(null, policy.featureString(255));
+
+        assertTrue(policy.adIdResult(AdIdInfo.class));
+        assertEquals(false, policy.adIdResult(String.class));
+        assertTrue(policy.analyticsBuilder(SettingsShapes.class.getDeclaredMethod("builder", String.class, boolean.class)));
+        assertEquals(false, policy.analyticsBuilder(SettingsShapes.class.getDeclaredMethod("other", String.class,
+                Object.class, String.class, String.class, kotlin.jvm.functions.Function0.class,
+                int.class, int.class, int.class, boolean.class)));
+        assertTrue(policy.analyticsDecision(1));
+        assertEquals(false, policy.analyticsDecision(0));
+        assertEquals(false, policy.analyticsDecision(2));
+        assertTrue(policy.analyticsDefault(Object.class.getDeclaredMethod("toString")));
+        assertEquals(false, policy.analyticsDefault(Object.class.getDeclaredMethod("hashCode")));
+        assertEquals(false, policy.analyticsDefault(String.class.getDeclaredMethod("concat", String.class)));
+    }
+
+    @Test
+    public void batchTwoStringsAndRules() throws Exception {
+        Policy policy = TestCore.policy();
+        assertEquals("l.threads.com l.instagram.com l.facebook.com", policy.featureString(BfAbi.FS_LINK_REDIRECT_HOSTS));
+        assertEquals("u", policy.featureString(BfAbi.FS_LINK_REDIRECT_PARAM));
+        assertEquals("fbclid igsh igshid igsi", policy.featureString(BfAbi.FS_TRACKING_ALWAYS));
+        assertEquals("xmt slof", policy.featureString(BfAbi.FS_TRACKING_META));
+        assertEquals("ThreadsBrowserLauncher: cookie injection failed; system WebView unavailable",
+                policy.featureString(BfAbi.FS_BROWSER_LAUNCHER_LOG));
+        assertEquals("'%screenshot%'", policy.featureString(BfAbi.FS_SCREENSHOT_QUERY));
+        assertEquals("SEARCH", policy.featureString(BfAbi.FS_PAGE_SEARCH));
+        assertEquals("FEED", policy.featureString(BfAbi.FS_PAGE_FEED));
+        assertEquals(null, policy.featureString(57));
+
+        // Each rule answers only its exact pattern; ambiguity installs nothing.
+        assertTrue(policy.featureRule(BfAbi.FR_LINK_LAUNCHER, 1, 1, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_LINK_LAUNCHER, 1, 1, 2, 1));
+        assertTrue(policy.featureRule(BfAbi.FR_LINK_OUTSIDE, 1, 1, 0));
+        assertEquals(false, policy.featureRule(BfAbi.FR_LINK_OUTSIDE, 1, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_LINK_OUTSIDE, 0, 1, 0));
+        assertTrue(policy.featureRule(BfAbi.FR_SCREENSHOT, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SCREENSHOT, 2, 1));
+        assertTrue(policy.featureRule(BfAbi.FR_SWIPE_SEARCH, 1, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SWIPE_SEARCH, 1, 0, 1));
+        // Schema parser: at least one parser by its keys, one class it builds with the most arguments.
+        assertTrue(policy.featureRule(BfAbi.FR_SCHEMA_PARSER, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SCHEMA_PARSER, 0, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SCHEMA_PARSER, 1, 0));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SCHEMA_PARSER, 1, 2));
+        assertEquals("reply_threads related_threads", policy.featureString(BfAbi.FS_REPLIES_KEYS));
+        assertEquals("thread_items thread_type", policy.featureString(BfAbi.FS_REPLY_KEYS));
+        assertEquals("grouping_id header thread", policy.featureString(BfAbi.FS_RELATED_KEYS));
+        assertEquals("threads_icons_cotton_shield_check_outline_24 threads_icons_cotton_settings_outline_24",
+                policy.featureString(BfAbi.FS_SETTINGS_ICONS));
+        assertEquals("arrow_left_wght400_outline_24 threads_icons_cotton_chevron_left_outline_24",
+                policy.featureString(BfAbi.FS_BACK_ICONS));
+        assertEquals(false, policy.featureRule(28, 1, 1));
+        assertEquals(false, policy.featureRule(255));
+
+        my.github.MrxSiN.threadshideads.settings.LinkCleanerProbe probe =
+                new my.github.MrxSiN.threadshideads.settings.LinkCleanerProbe(policy);
+        assertEquals("https://example.com/a?keep=1",
+                probe.strip("https://l.threads.com/?u=https%3A%2F%2Fexample.com%2Fa%3Fkeep%3D1%26fbclid%3Dx&e=AT0"));
+        assertEquals("https://www.threads.com/@a/post/B", probe.strip("https://www.threads.com/@a/post/B?xmt=AQ&slof=1"));
+        assertEquals("https://example.com/?xmt=1#top", probe.strip("https://example.com/?xmt=1&igsh=2#top"));
+        assertEquals("https://example.com/p", probe.strip("https://example.com/p"));
+        assertTrue(probe.outside("https://example.com/", true));
+        assertEquals(false, probe.outside("https://www.instagram.com/p/x", true));
+        assertEquals(false, probe.outside("https://example.com/", false));
+        assertEquals(false, probe.outside("mailto:a@example.com", true));
+    }
+
+    @SuppressWarnings("unused")
+    static final class AdIdInfo {
+        static String TAG;
+        public String id;
+        public boolean limited;
+    }
+
+    @Test
+    public void batchThreeStringsAndRules() throws Exception {
+        Policy policy = TestCore.policy();
+        assertEquals("Ljava/util/Date;-><init>(J)V", policy.featureString(BfAbi.FS_DATE_FROM_MILLIS));
+        assertEquals("com.instagram.common.typedurl.ImageUrl", policy.featureString(BfAbi.FS_IMAGE_URL));
+        assertEquals("16384", policy.featureString(BfAbi.FS_IMAGE_TARGET_WIDTH));
+        assertEquals("ff101010", policy.featureString(BfAbi.FS_DARK_BACKGROUND));
+        assertEquals("ff000000", policy.featureString(BfAbi.FS_PURE_BLACK));
+        assertEquals("ghost_post_feed_tray", policy.featureString(BfAbi.FS_GHOST_TRAY_KEY));
+
+        assertTrue(policy.featureRule(BfAbi.FR_EXACT_TIME, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_EXACT_TIME, 2, 0));
+        assertTrue(policy.featureRule(BfAbi.FR_IMAGE_CHOOSER, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_IMAGE_CHOOSER, 1, 0));
+        assertTrue(policy.featureRule(BfAbi.FR_PURE_BLACK_SCHEME, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_PURE_BLACK_SCHEME, 2));
+        // Only a dark scheme's dark background turns black, and only while the switch is on.
+        assertTrue(policy.featureRule(BfAbi.FR_PURE_BLACK_COLOR, 1, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_PURE_BLACK_COLOR, 1, 1, 0));
+        assertEquals(false, policy.featureRule(BfAbi.FR_PURE_BLACK_COLOR, 0, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_PURE_BLACK_COLOR, 1, 0, 1));
+        assertTrue(policy.featureRule(BfAbi.FR_GHOST_TRAY, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_GHOST_TRAY, 1, 2));
+        // A kept place is used only for the build it was found in, and only when it still resolves.
+        assertTrue(policy.featureRule(BfAbi.FR_FOUND_CACHE, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_FOUND_CACHE, 0, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_FOUND_CACHE, 1, 0));
+    }
+
+    @Test
+    public void autoplayHoldsEveryStartButTheViewer() throws Exception {
+        Policy policy = TestCore.policy();
+        assertEquals("setVideoSource", policy.featureString(BfAbi.FS_PLAYER_SOURCE));
+        assertEquals("media_viewer", policy.featureString(BfAbi.FS_MEDIA_VIEWER));
+        assertTrue(policy.featureRule(BfAbi.FR_VIDEO_START, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_VIDEO_START, 2, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_VIDEO_START, 1, 0));
+        assertTrue(policy.featureRule(BfAbi.FR_HOLD_VIDEO, 1, 1, 0));
+        // The viewer a tap opens still plays; so does everything while the switch is off.
+        assertEquals(false, policy.featureRule(BfAbi.FR_HOLD_VIDEO, 1, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_HOLD_VIDEO, 0, 1, 0));
+        assertEquals(false, policy.featureRule(BfAbi.FR_HOLD_VIDEO, 1, 0, 0));
+    }
+
+    @Test
+    public void suggestionsComeOutOnlyWhenFoundAndSwitchedOn() throws Exception {
+        Policy policy = TestCore.policy();
+        assertEquals("XDTSuggestedUsers", policy.featureString(BfAbi.FS_SUGGESTED_USERS_MODEL));
+        assertEquals("com.instagram.api.schemas.TextAppRepliesResponse", policy.featureString(BfAbi.FS_REPLIES_RESPONSE));
+        assertEquals("com.instagram.api.schemas.RelatedThreadIntf", policy.featureString(BfAbi.FS_RELATED_THREAD));
+        assertTrue(policy.featureRule(BfAbi.FR_SUGGESTED_UNIT, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SUGGESTED_UNIT, 1, 2));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SUGGESTED_UNIT, 2, 1));
+        assertTrue(policy.featureRule(BfAbi.FR_HIDE_SUGGESTED, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_HIDE_SUGGESTED, 0, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_HIDE_SUGGESTED, 1, 0));
+        // A list with anything but related threads in it, such as the replies, stays.
+        assertTrue(policy.featureRule(BfAbi.FR_HIDE_RELATED, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_HIDE_RELATED, 1, 0));
+        assertEquals(false, policy.featureRule(BfAbi.FR_HIDE_RELATED, 0, 1));
+    }
+
+    @Test
+    public void spamRepliesComeOutOnlyWhenSwitchedOnAndMatched() throws Exception {
+        Policy policy = TestCore.policy();
+        assertEquals("com.instagram.api.schemas.ThreadIntf", policy.featureString(BfAbi.FS_REPLY_TYPE));
+        assertEquals("caption", policy.featureString(BfAbi.FS_CAPTION));
+        assertEquals("text", policy.featureString(BfAbi.FS_CAPTION_TEXT));
+        assertEquals("text_post_app_info", policy.featureString(BfAbi.FS_POST_INFO));
+        assertEquals("link_preview_attachment", policy.featureString(BfAbi.FS_LINK_PREVIEW));
+        assertEquals("://", policy.featureString(BfAbi.FS_LINK_SCHEME));
+        assertEquals("www.", policy.featureString(BfAbi.FS_LINK_WWW));
+        for (int rule : new int[] {BfAbi.FR_SPAM_LINK, BfAbi.FR_SPAM_WORD}) {
+            assertTrue(policy.featureRule(rule, 1, 1));
+            assertEquals(false, policy.featureRule(rule, 0, 1));
+            assertEquals(false, policy.featureRule(rule, 1, 0));
+            assertEquals(false, policy.featureRule(rule, 2, 1));
+        }
+    }
+
+    @Test
+    public void downloadRowNeedsOneOfEachPartAndTheSwitch() throws Exception {
+        Policy policy = TestCore.policy();
+        String[] keys = {"Internal: Post Info", "threads_icons_cotton_link_outline_24",
+                "threads_icons_cotton_arrow_download_outline_24", "copy_link", "carousel_media", "video_versions",
+                "image_versions2", "candidates", "url", "linked_inline_media", "share_info",
+                "quoted_attachment_post", "reposted_post", "quoted_post"};
+        for (int i = 0; i < keys.length; i++) {
+            assertEquals(keys[i], policy.featureString(BfAbi.FS_POST_MENU + i));
+        }
+        assertEquals(BfAbi.FS_QUOTED_POST, BfAbi.FS_POST_MENU + keys.length - 1);
+
+        assertTrue(policy.featureRule(BfAbi.FR_SAVE_SITE, 1, 1, 1, 1, 1, 1));
+        for (int part = 0; part < 6; part++) {
+            for (int count : new int[] {0, 2}) {
+                int[] facts = {1, 1, 1, 1, 1, 1};
+                facts[part] = count;
+                assertEquals("part " + part + " x" + count, false, policy.featureRule(BfAbi.FR_SAVE_SITE, facts));
+            }
+        }
+        assertTrue(policy.featureRule(BfAbi.FR_SAVE_DISMISS, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SAVE_DISMISS, 0));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SAVE_DISMISS, 2));
+        assertTrue(policy.featureRule(BfAbi.FR_SAVE_ROW, 1, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SAVE_ROW, 0, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SAVE_ROW, 1, 0));
+        assertTrue(policy.featureRule(BfAbi.FR_SAVE_VIDEO, 1));
+        assertEquals(false, policy.featureRule(BfAbi.FR_SAVE_VIDEO, 0));
+        for (int rule : new int[] {BfAbi.FR_SAVE_PAGES, BfAbi.FR_SAVE_SHARED}) {
+            assertTrue(policy.featureRule(rule, 1));
+            assertEquals(false, policy.featureRule(rule, 0));
+            assertEquals(false, policy.featureRule(rule, 2));
+        }
+    }
+
+    @SuppressWarnings("unused")
+    static final class SettingsShapes {
+        static void text(Object c, Object m, Integer l, kotlin.jvm.functions.Function0<?> f, int a, int b, int d, int e, boolean z) { }
+        static void title(Object c, Object m, String t, String s, kotlin.jvm.functions.Function0<?> f, int a, int b, int d, boolean z) { }
+        static String builder(String host, boolean batch) { return host; }
+        static void other(String c, Object m, String t, String s, kotlin.jvm.functions.Function0<?> f, int a, int b, int d, boolean z) { }
+    }
+
+    @Test
+    public void featureSwitchesAndDefaults() {
+        Policy policy = TestCore.policy();
+        java.util.Set<Integer> onByDefault = new java.util.HashSet<>(Arrays.asList(
+                BfAbi.FEATURE_AD_CACHE_HOOKS, BfAbi.FEATURE_NATIVE_AD_CHECK,
+                BfAbi.FEATURE_REMOVE_AD_ID, BfAbi.FEATURE_DISABLE_ANALYTICS));
+        for (int id = 0; id < 256; id++) {
+            boolean known = id < BfAbi.FEATURE_COUNT;
+            assertEquals("default " + id, known && onByDefault.contains(id), policy.feature(id, Policy.SWITCH_UNSET));
+            assertEquals("off " + id, false, policy.feature(id, Policy.SWITCH_OFF));
+            assertEquals("on " + id, true, policy.feature(id, Policy.SWITCH_ON));
+            assertEquals("bad " + id, false, policy.feature(id, 3));
+        }
     }
 
     @Test

@@ -74,6 +74,10 @@ public final class Policy {
     public static final int NAME_COPY_FACTORY = 5;
     public static final int NAME_SPOOL_HANDLER = 6;
     public static final int NAME_PERMALINK_ADS = 7;
+    public static final int NAME_FEED_CACHE_HANDLER = 8;
+    public static final int NAME_FEED_CACHE = 9;
+    public static final int NAME_MEDIA = 10;
+    public static final int NAME_INJECTED_KEY = 11;
 
     /** Runs the core program, whose persistent cells are shared state. */
     private final NativeCore coreEngine;
@@ -660,6 +664,238 @@ public final class Policy {
 
     public int permalinkAdsDecision() {
         return simpleByte(BfAbi.OP_PERMALINK_ADS_DECISION, DECISION_NONE);
+    }
+
+    /** For You's insert of one item at a position (counted; OP_ITEM_INSERT_DECISION). */
+    public boolean itemInsertMethod(Method method) {
+        Class<?>[] p = method.getParameterTypes();
+        return flags(BfAbi.OP_ITEM_INSERT_METHOD,
+                Modifier.isAbstract(method.getModifiers()) ? 1 : 0,
+                method.getReturnType() == Integer.class ? 1 : 0,
+                Math.min(p.length, 255),
+                p.length > 0 && !p[0].isPrimitive() ? 1 : 0,
+                p.length > 1 && p[1] == int.class ? 1 : 0);
+    }
+
+    public int itemInsertDecision() {
+        return simpleByte(BfAbi.OP_ITEM_INSERT_DECISION, DECISION_NONE);
+    }
+
+    /** A feed cache write of one feed item, {@code itemType} being the insert's item. */
+    public boolean itemWriteMethod(Method method, Class<?> itemType) {
+        Class<?>[] p = method.getParameterTypes();
+        int modifiers = method.getModifiers();
+        return flags(BfAbi.OP_ITEM_WRITE_METHOD,
+                Modifier.isStatic(modifiers) ? 1 : 0,
+                Modifier.isPrivate(modifiers) ? 1 : 0,
+                method.getReturnType() == Object.class ? 1 : 0,
+                p.length > 0 && p[0] == itemType ? 1 : 0);
+    }
+
+    /** The feed item's getter for its post (counted; OP_MEDIA_GETTER_DECISION). */
+    public boolean mediaGetterMethod(Method method, Class<?> mediaType) {
+        return flags(BfAbi.OP_MEDIA_GETTER_METHOD,
+                Modifier.isStatic(method.getModifiers()) ? 1 : 0,
+                Math.min(method.getParameterTypes().length, 255),
+                method.getReturnType() == mediaType ? 1 : 0);
+    }
+
+    public int mediaGetterDecision() {
+        return simpleByte(BfAbi.OP_MEDIA_GETTER_DECISION, DECISION_NONE);
+    }
+
+    /** A Media method that calls the injected check (counted; OP_NATIVE_AD_DECISION). */
+    public boolean nativeAdMethod(Method method) {
+        return flags(BfAbi.OP_NATIVE_AD_METHOD,
+                Modifier.isStatic(method.getModifiers()) ? 1 : 0,
+                Math.min(method.getParameterTypes().length, 255),
+                method.getReturnType() == boolean.class ? 1 : 0);
+    }
+
+    public int nativeAdDecision() {
+        return simpleByte(BfAbi.OP_NATIVE_AD_DECISION, DECISION_NONE);
+    }
+
+    /** Whether a one-item write or insert keeps the item out. */
+    public boolean itemAction(boolean detectorAd, boolean nativeAd) {
+        return flags(BfAbi.OP_ITEM_ACTION, detectorAd ? 1 : 0, nativeAd ? 1 : 0);
+    }
+
+    /** A stored feature switch: never set, set off, set on. */
+    public static final int SWITCH_UNSET = 0;
+    public static final int SWITCH_OFF = 1;
+    public static final int SWITCH_ON = 2;
+
+    /** Whether feature {@code id} runs, given its stored switch (OP_FEATURE owns the defaults). */
+    public boolean feature(int id, int storedSwitch) {
+        return flags(BfAbi.OP_FEATURE, id, storedSwitch);
+    }
+
+    /** Threads' row for one settings entry: (composer, modifier, Integer, Function0, int x4, boolean). */
+    public boolean settingsTextRow(Method method) {
+        Class<?>[] p = method.getParameterTypes();
+        return flags(BfAbi.OP_SETTINGS_TEXT_ROW,
+                Modifier.isStatic(method.getModifiers()) ? 1 : 0,
+                method.getReturnType() == void.class ? 1 : 0,
+                Math.min(p.length, 255),
+                p.length > 2 && p[2] == Integer.class ? 1 : 0,
+                p.length > 3 && "kotlin.jvm.functions.Function0".equals(p[3].getName()) ? 1 : 0,
+                p.length > 7 && p[4] == int.class && p[5] == int.class && p[6] == int.class && p[7] == int.class ? 1 : 0,
+                p.length > 8 && p[8] == boolean.class ? 1 : 0);
+    }
+
+    /** Threads' titled row (Meta Account): (composer, modifier, String, String, Function0, int x3, boolean). */
+    public boolean settingsTitleRow(Method method, Method textRow) {
+        Class<?>[] p = method.getParameterTypes();
+        Class<?>[] t = textRow.getParameterTypes();
+        return flags(BfAbi.OP_SETTINGS_TITLE_ROW,
+                Modifier.isStatic(method.getModifiers()) ? 1 : 0,
+                method.getReturnType() == void.class ? 1 : 0,
+                Math.min(p.length, 255),
+                p.length > 3 && p[2] == String.class && p[3] == String.class ? 1 : 0,
+                p.length > 4 && "kotlin.jvm.functions.Function0".equals(p[4].getName()) ? 1 : 0,
+                p.length > 7 && p[5] == int.class && p[6] == int.class && p[7] == int.class ? 1 : 0,
+                p.length > 8 && p[8] == boolean.class ? 1 : 0,
+                p.length > 1 && t.length > 1 && p[0] == t[0] && p[1] == t[1] ? 1 : 0,
+                1);
+    }
+
+    /** Whether the module row goes above the settings entry with this enum name. */
+    public boolean settingsAnchor(String entryName) {
+        byte[] name = entryName.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        int[] frame = new int[9];
+        frame[0] = Math.min(name.length, 255);
+        for (int i = 0; i < 8 && i < name.length; i++) {
+            frame[1 + i] = name[i] & 0xFF;
+        }
+        return flags(BfAbi.OP_SETTINGS_ANCHOR, frame);
+    }
+
+    /** Whether to add the module row, from how many of each part discovery found. */
+    public boolean settingsDecision(int textRows, int titleRows, int entryLambdas) {
+        return flags(BfAbi.OP_SETTINGS_DECISION,
+                Math.min(textRows, 255), Math.min(titleRows, 255), Math.min(entryLambdas, 255));
+    }
+
+    /** The core's answers to OP_FEATURE_STRING, which never change, kept by index. */
+    private final String[] featureStrings = new String[256];
+
+    /** A name a feature needs (OP_FEATURE_STRING, {@code BfAbi.FS_*}); null when unknown. */
+    public String featureString(int index) {
+        String known = featureStrings[index & 0xff];
+        if (known != null) {
+            return known;
+        }
+        final NativeCore core = core(true);
+        if (core == null) {
+            return null;
+        }
+        try {
+            ByteBuffer out = core.begin(BfAbi.OP_FEATURE_STRING);
+            out.put((byte) index);
+            if (core.send() != BfAbi.ST_OK) {
+                return null;
+            }
+            byte[] bytes = new byte[core.payloadLength()];
+            core.payload().get(bytes);
+            known = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+            featureStrings[index & 0xff] = known;
+            return known;
+        } finally {
+            release(core);
+        }
+    }
+
+    /** Whether the advertising ID result has exactly one String and one boolean instance field. */
+    public boolean adIdResult(Class<?> type) {
+        int strings = 0;
+        int booleans = 0;
+        for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+            if (Modifier.isStatic(field.getModifiers())) {
+                continue;
+            }
+            strings += field.getType() == String.class ? 1 : 0;
+            booleans += field.getType() == boolean.class ? 1 : 0;
+        }
+        return flags(BfAbi.OP_AD_ID_RESULT, Math.min(strings, 255), Math.min(booleans, 255));
+    }
+
+    /** The analytics address builder: static (String, boolean) -> String. */
+    public boolean analyticsBuilder(Method method) {
+        Class<?>[] p = method.getParameterTypes();
+        return flags(BfAbi.OP_ANALYTICS_BUILDER,
+                Modifier.isStatic(method.getModifiers()) ? 1 : 0,
+                method.getReturnType() == String.class ? 1 : 0,
+                Math.min(p.length, 255),
+                p.length > 0 && p[0] == String.class ? 1 : 0,
+                p.length > 1 && p[1] == boolean.class ? 1 : 0);
+    }
+
+    public boolean analyticsDecision(int builders) {
+        return flags(BfAbi.OP_ANALYTICS_DECISION, Math.min(builders, 255));
+    }
+
+    /** A method that may answer the default analytics address: returns a reference, no parameters. */
+    public boolean analyticsDefault(Method method) {
+        return flags(BfAbi.OP_ANALYTICS_DEFAULT,
+                method.getReturnType().isPrimitive() ? 0 : 1,
+                Math.min(method.getParameterTypes().length, 255));
+    }
+
+    /**
+     * One of the core's feature rules ({@code BfAbi.FR_*}): true when {@code facts}, each 0..255,
+     * equal that rule's pattern. Counts past 255 are sent as 255.
+     */
+    public boolean featureRule(int rule, int... facts) {
+        return rule(rule, facts.length, facts, 0, 0, 0);
+    }
+
+    /** The one-, two- and three-fact rules, the hook-time ones, without an array. */
+    public boolean featureRule(int rule, int a) {
+        return rule(rule, 1, null, a, 0, 0);
+    }
+
+    public boolean featureRule(int rule, int a, int b) {
+        return rule(rule, 2, null, a, b, 0);
+    }
+
+    public boolean featureRule(int rule, int a, int b, int c) {
+        return rule(rule, 3, null, a, b, c);
+    }
+
+    private boolean rule(int rule, int count, int[] facts, int a, int b, int c) {
+        final NativeCore core = core(true);
+        if (core == null) {
+            return false;
+        }
+        try {
+            ByteBuffer out = core.begin(BfAbi.OP_FEATURE_RULE);
+            out.put((byte) rule);
+            for (int i = 0; i < count; i++) {
+                int fact = facts != null ? facts[i] : i == 0 ? a : i == 1 ? b : c;
+                out.put((byte) Math.max(0, Math.min(fact, 255)));
+            }
+            return core.send() == BfAbi.ST_OK && core.payload().get(0) != 0;
+        } finally {
+            release(core);
+        }
+    }
+
+    /** Sends {@code values} as bytes to a core op answering one boolean byte. */
+    private boolean flags(int opcode, int... values) {
+        final NativeCore core = core(true);
+        if (core == null) {
+            return false;
+        }
+        try {
+            ByteBuffer out = core.begin(opcode);
+            for (int value : values) {
+                out.put((byte) value);
+            }
+            return core.send() == BfAbi.ST_OK && core.payload().get(0) != 0;
+        } finally {
+            release(core);
+        }
     }
 
     public boolean pandoAccessor(Method method) {

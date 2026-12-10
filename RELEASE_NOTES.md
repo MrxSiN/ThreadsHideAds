@@ -1,28 +1,36 @@
-# Threads Hide Ads v2.1.0
+# Threads Hide Ads v2.2.0
 
-## Ads between the replies of a post
+## Settings inside Threads
 
-Some accounts saw ads between the replies when opening a post, even though the feed was clean. Threads loads those ads with a separate request that it enables per account, so the feed filters never saw them. This release stops that request, so no ad is placed between the replies.
+Threads' own **Settings** page now has a **Threads Hide Ads** row above *More settings*. It opens a page of switches; each applies to what Threads does next.
+
+### Added
+
+- On by default: additional ad-cache hooks, native ad detection, remove advertising ID, disable analytics.
+- Off by default: disable swipe to Search, remove link tracking, block screenshot detection, open links externally, pure black dark mode, exact post timestamps, maximum image quality, hide ghost-post bubbles, hide suggested accounts, hide suggested threads, disable video autoplay.
+- Comment spam filter (off by default): hides replies with a link or any of your filter words.
+- Save photos and videos (off by default): a Download row under Copy link in a post's menu saves its photo, video, every carousel page, or the media of the post it quotes or reposts.
+- Trendshift achievements in the README.
 
 ### Changed
 
-- Hides ads between the replies of a post. The fetch step is found by its shape and only hooked when exactly one method matches; if Threads changes it, nothing broad is installed and the feed filtering keeps working.
-- Contribution rules (`AGENTS.md`) and the list of work still to move to BBC + XAX (`docs/MIGRATION.md`).
-- Sponsor link in the README.
+- Threads 457 and 458 support; one-item feed cache writes and inserts are filtered, with Threads' own ad check as a second signal (closes the "Recommended For You" request in #2 through Hide suggested accounts).
+- Where each hook was found is kept per Threads build: on Threads 458 the background discovery after initialization fell from about 2.3 s to 13 ms on later starts.
+- No Threads class name is hardcoded in a hook; schema classes fall back to their JSON parsers, found by their keys.
 
 ### Verified
 
-- EXECUTED on a Pixel 8 Pro, Android 17, Vector 2.2, Threads 455.0.0.55.72 (debug build of this code): the permalink-ads hook installed on exactly one method, 34 model hooks and 28 Pando hooks; the account that showed ads in post replies no longer does; the feed stays clean; empty crash buffer.
-- EXECUTED: JVM tests (31), compiler tests (8), generated-file check, static project checks.
-- NOT RUN: this signed release APK on a device; LSPatch, 32-bit and x86 devices.
+- EXECUTED on Pixel devices, Android 17, Vector, Threads 458.0.0.54.164 (debug builds of this code): the Settings row and page, switch storage, the comment spam filter's link and word paths and every Download case (photo, video, carousel, mixed carousel, quoted post). The Settings row draws without the Meta logo (2026-12-10).
+- EXECUTED: JVM tests, generated-file check, static project checks, debug build.
+- NOT RUN: hide suggested accounts and threads acting on a device (none came up in testing); this signed release APK on a device; LSPatch, 32-bit and x86 devices.
 
 ### Version metadata
 
-- Version name: `2.1.0`
-- Android version code: `9`
-- Git tag: `v2.1.0`
-- APK filename: `ThreadsHideAds-v2.1.0.apk`
+- Version name: `2.2.0`
+- Android version code: `10`
+- Git tag: `v2.2.0`
+- APK filename: `ThreadsHideAds-v2.2.0.apk`
 
 ### Updating
 
-Install over v2.0.0. With hot reload the update applies to a running Threads; otherwise force-stop and reopen Threads once, then open a post to confirm no ad appears between the replies.
+Install over v2.1.0. With hot reload the update applies to a running Threads; otherwise force-stop and reopen Threads once, then open Settings to find the Threads Hide Ads row.

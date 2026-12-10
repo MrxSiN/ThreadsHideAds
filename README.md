@@ -16,6 +16,12 @@ Ads are taken out of the feed before Threads draws them, not hidden after.
 [![libxposed](https://img.shields.io/badge/libxposed-API%20102-E8A33D?style=for-the-badge)](https://github.com/libxposed/api)
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-EA4AAA?logo=githubsponsors&logoColor=fff&style=for-the-badge)](https://github.com/sponsors/MrxSiN)
 
+<br>
+
+<a href="https://trendshift.io/repositories/99070#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/99070/daily?language=Brainfuck" alt="#1 Brainfuck Repository Of The Day on Trendshift" width="250" height="55"></a>
+<a href="https://trendshift.io/repositories/99070#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/99070/weekly?language=Brainfuck" alt="#1 Brainfuck Repository Of The Week on Trendshift" width="250" height="55"></a>
+<a href="https://trendshift.io/repositories/99070#achievements"><img src="https://trendshift.io/api/badge/trendshift/repositories/99070/monthly?language=Brainfuck" alt="#1 Brainfuck Repository Of The Month on Trendshift" width="250" height="55"></a>
+
 </div>
 
 ---
@@ -73,8 +79,9 @@ AD, AD4AD, INTENT_AWARE_AD_PIVOT, STAND_ALONE_MULTI_AD_PIVOT,
 ADS_FEEDBACK_INTERFACE and its two variants
 ```
 
-Recommendation units, such as the `NETEGO` and `SUGGESTED` families, are deliberately left in
-place.
+Recommendation units, such as the `NETEGO` and `SUGGESTED` families, are not ads and are left in
+place unless you turn on *Hide suggested accounts* or *Hide suggested threads* in
+[Settings](#settings).
 
 <details open>
 <summary><b>🧱 The four layers</b></summary>
@@ -93,12 +100,43 @@ would become empty is left alone; the item that owns it is dropped one level up 
 
 </details>
 
+### Settings
+
+Threads' own **Settings** page gets a **Threads Hide Ads** row above *More settings*, drawn by
+Threads' own row so it matches the page. It opens a page of switches:
+
+| Switch | Default | What it does |
+|---|---|---|
+| Additional ad-cache hooks | on | Filters the one-item feed cache writes and inserts. |
+| Native ad detection | on | Also asks Threads' own ad check on Media. |
+| Remove advertising ID | on | Threads reads a zero advertising ID with ad tracking limited. |
+| Disable analytics | on | Threads' usage reports go to a closed local address. |
+| Disable swipe to Search | off | A sideways swipe on the feed no longer opens Search. |
+| Remove link tracking | off | Skips Threads' `l.threads.com` redirect and drops tracking keys (`fbclid`, `igsh`, …) from links you open and share. |
+| Block screenshot detection | off | Threads isn't told when you take a screenshot. |
+| Open links externally | off | Links open in your default browser; Threads, Instagram and Facebook links stay in Threads. |
+| Pure black dark mode | off | Dark mode's #101010 background is black. |
+| Exact post timestamps | off | Posts show their date and time instead of 3h or 2d. |
+| Maximum image quality | off | Photos load in the largest size Threads has. |
+| Hide suggested accounts | off | Takes the rows of accounts to follow out of the feed. |
+| Hide suggested threads | off | Hides the related threads under a post's replies. |
+| Comment spam filter | off | Hides replies with a link, or with any of your filter words (set in the Filter words row). Words match anywhere in a reply, ignoring case, so "tak" also hides "takut". Only a reply's own post is judged; replies under it stay with it. |
+| Save photos and videos | off | Adds Download to a post's menu, below Copy link. It saves the post's photo or video, every page of a carousel, to Pictures/Threads or Movies/Threads. A post with no media of its own saves the post it links, attaches, reposts or quotes. |
+| Disable video autoplay | off | Videos in posts wait; tapping one opens it full screen, where it plays. |
+| Hide ghost-post bubbles | off | Hides the row of ghost post bubbles at the top of the feed. |
+
+A switch applies to what Threads does next; restart Threads to be sure. Where discovery found each hook is kept for the installed build of Threads, so from the second start the display switches act before the first screen draws. The row's composables are found by shape; if
+discovery is ambiguous the row is not added and the switches keep their defaults.
+
 ---
 
 ## Status
 
-**v2.1.0.** Also hides the ads Threads places between the replies of a post, which some
-accounts get and others do not. v2.0.0 moved to the modern Xposed API (libxposed 102) with hot
+**v2.2.0.** Adds a Threads Hide Ads row to Threads' own Settings with the switches above:
+privacy, links, display, suggestions, a comment spam filter and saving photos and videos. It
+also filters Threads' one-item feed writes, supports Threads 457 and 458, and remembers where
+each hook was found per Threads build, so later starts skip most DexKit work. v2.1.0 hid the
+ads between the replies of a post; v2.0.0 moved to the modern Xposed API (libxposed 102) with hot
 reload, and every policy program was rewritten by hand in plain Brainfuck. Each rewritten program was run side by side with
 the one it replaces over thousands of randomized requests, with identical answers and identical
 traffic to the host ([`docs/PARITY.md`](docs/PARITY.md)).
@@ -110,6 +148,7 @@ adding a row.
 
 | Device | Android | Framework | Threads | Module | Result | Tester | Date |
 |---|---|---|---|---|---|---|---|
+| Pixel (8 Pro, 11 Pro) | 17 | Vector (API 102) | 458.0.0.54.164 | 2.2.0 (debug builds) | Settings row and page; switches stored; comment spam filter and Download row seen acting; suggested accounts and threads not yet seen | @MrxSiN | 2026-12 |
 | Pixel 8 Pro | 17 | Vector 2.2 (API 102) | 455.0.0.55.72 | 2.1.0 (debug build) | 34 model + 28 Pando hooks; ads gone from the feed and from post replies on both accounts | @MrxSiN | 2026-11 |
 | Pixel 8 Pro | 17 | Vector 2.2 (API 102) | 448.0.0.54.85 | 2.0.0 | 38 model + 28 Pando hooks, 12 ads removed in 35 scrolls, no labels | @MrxSiN | 2026-09 |
 | Pixel 8 Pro | 16 | LSPosed | 448.0.0.54.85 | 1.3.0 | 10–12 ads removed per session | @MrxSiN | 2026-09 |
@@ -290,6 +329,7 @@ ModuleMain          libxposed entry: routes Threads to the layers, hot reload
 hook/               model and Pando hooks, the call-frame adapter
 discovery/          DexKit queries and class lookups the core asks for
 ui/                 rendered-label listeners, view traversal, hide and restore
+settings/           the Settings row and page, switch storage, per-build discovery cache, feature hooks
 core/               module runtime, logging, statistics wording
 ```
 
@@ -317,6 +357,7 @@ If the module is useful to you, you can [sponsor its development](https://github
 |---|---|
 | [DexKit](https://github.com/LuckyPray/DexKit) by LuckyPray | Runtime DEX parsing and discovery of obfuscated classes and methods (Apache-2.0). |
 | [libxposed API](https://github.com/libxposed/api), [Vector](https://github.com/JingMatrix/Vector), [LSPosed](https://github.com/LSPosed/LSPosed) | The hooking API and frameworks the module runs on. |
+| HushThreads | Findings ported for the one-item feed writes, display switches and saving media (GPL-3.0). |
 | ReVanced-family Threads patches | The method-signature reference used to update the sponsored-content hook. |
 
 The module is derived from the GPL-3.0 Threads ad-removal concept and has been updated for the

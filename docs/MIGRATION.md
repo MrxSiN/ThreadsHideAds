@@ -33,6 +33,52 @@ Upstream issues: [MrxSiN/BBC#4](https://github.com/MrxSiN/BBC/issues/4)
 persistent cells for `bfc_call_v1`). No toolchain is pinned because nothing here builds against
 one yet; the pin file arrives with the first build that does.
 
+Re-checked 2026-11-27 on the toolchains' latest `main` (BBC `c936d61`, pin XAX
+release 0043 `631bef2`; XAX `86aaa31`):
+
+- BBC#4 is closed. EXECUTED on Windows 11 with `bbc.exe` `4b73ad61…` (the build
+  from the BBC#4 fix, XAX `0f6ff99`): all six programs, including `core.bf` at
+  168,336 commands after this change, pass `check` and `emit-bfx -O1` (O1
+  instructions: core 28,703, text 104,371, detect 26,283, sanitize 9,077,
+  nested 37,061, pando 14,830). NOT RUN: a `bbc.exe` rebuilt for the 0043 pin
+  (`4521cc64…`), which needs XAX's Linux seed rebuild.
+- XAX#47 is still open, blocked on XAX#51 (no native shared-library emitter, no
+  host-owned tape, no Android ARM64 host-callback ABI). The native runtime and
+  the Python AOT stay BLOCKED upstream; nothing moved to BBC + XAX yet.
+
+Re-checked 2026-12-09 on the toolchains' latest `main` (BBC `b1c7e0f`, pin XAX
+release 0052; XAX `b9108b7`), reading only (NOT RUN: no build against them):
+
+- XAX#47 and XAX#51 are closed. BBC builds the callback form
+  (`android-arm64-io`, `bfc_io_v1`, ADR-438) and a stateless JNI export
+  (`android-arm64-jni:<symbol>`, `native byte[] run(byte[])`, ADR-439). XAX
+  builds libxposed JVM modules (`android-libxposed-jvm-module-v3`) with
+  catch-all handlers (ADR-406) and framework subclasses (XAX#243);
+  MrxSiN/PixelPhotosEvolved ships that way.
+- Still missing for a Brainfuck + XAX only module: a host written in XAX JVM
+  code cannot run a callback-form decision. The core asks the host for data in
+  the middle of a run and keeps 64 cells between calls; `run(byte[])` cannot
+  answer mid-run, and `io` is a C function pointer. Opened
+  [MrxSiN/XAX#342](https://github.com/MrxSiN/XAX/issues/342) (a JNI front
+  for the callback form). XAX#339 (a libxposed JVM module build 7x slower on
+  Windows in 0052) is also open.
+- So the whole-repository rewrite stays BLOCKED upstream. Moving the Python
+  AOT (`tools/bftool`) to BBC's `android-arm64-io` while keeping the C runtime
+  glue is reachable now but is not started; it needs parity and on-device
+  timing against the current generated C.
+
+## 2.2.0: settings and feature switches
+
+Every new decision went into `core.bf`: switch defaults (OP 0x22), the
+settings row (0x23–0x26), the strings and icon names the host looks up
+(0x27), advertising ID and analytics (0x28–0x2B) and the feature rules
+(0x2C). The
+new host package `settings/` only registers hooks, runs DexKit queries the
+core names, draws the row and page and stores switches; it adds to the
+"host mechanisms" debt above and moves with it. No earlier behavior changed;
+the new switches that change Threads' behavior are off by default except the
+ad, advertising ID and analytics ones.
+
 ## 2.0.0: hand-written Brainfuck, libxposed API 102
 
 | 1.3.0 | 2.0.0 |
@@ -102,6 +148,7 @@ decisions that were embedded in Xposed/View code.
 | `libthreadsbf` is loaded in every Threads process before the scope check | the scope decision is policy and lives in the core | — |
 | Card-size test uses `10·w ≥ 7·screen` and `10·h ≤ 8·screen` with density as 16.16 fixed point | Brainfuck has no floats; equal to the float test for every screen size below 5000 px (checked exhaustively) | `CoreParityTest.cardSearchMatchesLegacy` |
 | Diagnostics `traceAdMatch`, `traceTreeList`, `traceOversizedTree`, `traceTreeKeys` removed | their call sites moved into Brainfuck; tracing is off in release | — |
+| Primary feed boundary accepts `(Integer/int, Integer/int, List, ...)`: three or more parameters, the first three typed as before | Threads 457 appended `(int, boolean)` to `onSponsoredContentDelivered`; the exactly-one rule still guards it | `CoreParityTest` over `X.Shapes.ELT` / `listFourth` |
 | Version 1.3.0, versionCode 7 | upgrade over 1.2.1 | `scripts/check-project.sh` |
 
 Package identity (`io.github.mrxsin.threadshideads`), the Xposed entry class,

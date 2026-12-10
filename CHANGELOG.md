@@ -1,6 +1,62 @@
 # Changelog
 
-## Unreleased
+## 2.2.0 — 2026-12-10
+
+- A **Threads Hide Ads** row in Threads' Settings opens a page of switches,
+  stored in the app's preferences; the core gives each its default (OP 0x22).
+  The row is drawn with Threads' own titled-row composable, found by shape
+  (OP 0x23–0x26), without the Meta logo Meta Account's row shows (the row's
+  last boolean draws the logo, not a divider).
+- Trendshift achievements (#1 Brainfuck repository of the day, week and
+  month) in the README.
+- versionCode 10.
+- Switches: additional ad-cache hooks and native ad detection (on), remove
+  advertising ID (on, OP 0x27–0x28), disable analytics (on, OP 0x29–0x2B).
+- More switches, all off by default: disable swipe to Search, remove link
+  tracking, block screenshot detection and open links externally.
+- Display switches, all off by default: pure black dark mode, exact post
+  timestamps, maximum image quality and hiding the ghost post row on the feed.
+  Found by shape on Threads 458 (OP 0x2C rules 8–12); ported from HushThreads'
+  findings (GPL-3.0).
+- Hide suggested accounts and hide suggested threads, off by default (OP 0x2C
+  rules 16 to 18). Not yet seen acting on a device: none came up in testing.
+- Comment spam filter, off by default, with a Filter words row (OP 0x2C rules
+  19 and 20). Words match as case-insensitive substrings; only a reply's own
+  post is judged, so an author's own "link in replies" reply is hidden too.
+  Link and word removal seen on a device.
+- Save photos and videos, off by default: a Download row below Copy link in
+  a post's menu saves its photo, video or carousel pages through Android's
+  download manager, or a quoted post's when the post has none of its own
+  (OP 0x2C rules 21 to 26). Ported from HushThreads' findings (GPL-3.0). A
+  photo, a video, a carousel, a mixed carousel and a quote post save seen on
+  a device.
+- No Threads name is hardcoded in a hook: the replies response, reply and
+  related-thread schema classes fall back to their JSON parsers, found by
+  their keys (OP 0x27 strings 52 to 54, OP 0x2C rule 27), and the icon names
+  moved from the host into the core (strings 55 and 56).
+- Settings row, analytics, links, screenshots, swipe to Search and the
+  Download row join the per-build discovery cache: on Threads 458 the
+  background DexKit pass after initialization dropped from about 2.3 s to
+  13 ms on a warm start. Hot hook paths skip core calls, copies and
+  reflection whose answer is already known.
+- Disable video autoplay, off by default: every player start but the
+  full-screen viewer's is held (OP 0x2C rules 14 and 15).
+- Where discovery found a hook is kept per Threads build (rule 13), so the
+  next start hooks at attach instead of about 10 s later. Each hook is found by unobfuscated strings and shape; the
+  core decides from the shape facts (OP 0x2C) and which link keys to drop.
+- Threads 457: the primary feed boundary gained `(int, boolean)`; the shape now
+  takes three or more parameters.
+- One-item feed cache writes (add, insert after a post, replace) and For You's
+  insert of one item at a position are filtered; an ad is not written. Ported
+  from HushThreads' findings (GPL-3.0); the core picks each by shape
+  (OP 0x1A–0x1C) and decides per item (OP 0x21).
+- Threads' own ad check on Media (the "injected" check) is a second signal for
+  those writes (OP 0x1D–0x20). It is found on a background thread after attach.
+- Faster: list items the detector found organic are remembered by identity
+  (`CAP_ITEM_VERDICT_*`), so nested cache boundaries no longer walk the same
+  feed item again. On Threads 457 a feed boundary call fell from 7.5–27 ms to
+  1.7–3.0 ms. DexKit now closes off the attach thread, and attach to
+  initialization complete fell from 1.9 s to 0.35–0.59 s.
 
 ## 2.1.0 — 2026-11-14
 

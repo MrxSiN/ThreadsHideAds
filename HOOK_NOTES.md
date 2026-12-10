@@ -340,3 +340,309 @@ Evidence (2026-11-14, Threads 455.0.0.55.72, Pixel 8 Pro):
   `check-project.sh`, `lint` on `core.bf`.
 - NOT RUN: a release-signed build on device (the installed copy is debug-signed).
 
+
+## Threads 457.0.0.57.74: primary boundary gained parameters
+
+The `Sponsored`-marked delivery method is now
+`X.4Kg.ELT(Integer, Integer, List, int, boolean) -> X.1Dk`
+(`onSponsoredContentDelivered`). The old shape required exactly three
+parameters, so 2.1.0 logged `Primary feed-boundary search found no structural
+match; using broad fallback` and installed 34 hooks instead of 35. The shape
+now takes three or more parameters with the same first three; it is still the
+only structural match.
+
+Evidence (2026-11-27, Threads 457.0.0.57.74, Pixel 8 Pro, debug build):
+
+- EXECUTED on device: log reads `Installed confirmed feed boundary: ...X.4Kg.ELT(...)`,
+  `Primary feed boundaries installed: 1; broad discovery skipped`,
+  `installedHooks=35, pandoHooks=28`; ads removed at `BarcelonaFeedCache.A0O`
+  while scrolling; no `Ad`/`Sponsored` label in 6 `uiautomator` dumps; no crash-buffer entry.
+- MEASURED: feed boundary 4.6–7.1 ms/call (2.1.0 before the fix: 5.4 ms/call;
+  448 recorded 1.9–3.0), Pando accessor 18–74 µs/call. Not investigated further.
+- EXECUTED: `gen --check`, `lint` on `core.bf`, `check-project.sh`,
+  `:app:testDebugUnitTest :app:assembleDebug`, compiler tests.
+- NOT RUN: release-signed build on device; permalink reply ads (loader hook
+  installed, posts not opened).
+
+## Threads 457.0.0.57.74: one-item writes and inserts (from HushThreads)
+
+HushThreads (GPL-3.0, v0.0.19) lists the For You cache paths that skip a page
+merge. On 457:
+
+- The spool classes (`BarcelonaSpoolFeedCacheHandler`, `...SpoolFeedNetworkSource`)
+  are gone; `BarcelonaFeedCacheHandler` now extends `ForYouFeedLocalDataSource`.
+  The old injector hook resolves nothing and logs nothing.
+- List writes (refresh, cold start, paging, background prefetch) are
+  `BarcelonaFeedCache` methods taking a `List`; the feed-owner rule already
+  hooks all 22 of them.
+- One-item writes `A0R`, `A0S`, `A0T`, `A0U` take the feed item `X.5eY` first and
+  answer `Object` (suspend, `Unit` when done). New: the core hooks every
+  instance, non-private `Object` method of the cache whose first parameter is
+  the insert's item type (OP 0x1C); an item kept out returns `Unit` unwritten.
+- `BarcelonaFeedCacheHandler.DKX(X.5eY, int) -> Integer` inserts one item at a
+  position. Its codes are a shared Integer pool: 0 inserted, 1 no page,
+  2 negative position, 3 past the end, and `IndexOutOfBoundsException` maps to
+  1. The sponsored controller (`X.4Kg`) retries only its own code 5. An item
+  kept out is inserted at position -1, so the insert declines on its own path.
+- Threads' own ad check is `Media.AKe()`, which returns `X.9dt.A00(...)`, the
+  static check using `"injected".hashCode()`. The item's only Media getter is
+  `X.5eY.A06()`. Both are found by shape and must be unique (OP 0x1D–0x20); the
+  check is a second signal beside the detector for one-item writes and inserts
+  only (OP 0x21). The list sanitizer does not use it.
+  It is searched on a background thread after attach, because DexKit's invoke
+  query builds a whole-app index (about 0.6 s).
+- Permalink: HushThreads empties `ThreadsPermalinkAdFetcher`'s result. Here
+  `PermalinkAdsUseCase.A00` already returns before the fetch runs, so no second
+  filter was added.
+
+Evidence (2026-11-27, Pixel 8 Pro, debug build):
+
+- EXECUTED on device: `Using Threads' own ad check: ...Media.AKe()`,
+  `Installed item insert filter: ...DKX(X.5eY,int)`, four
+  `Installed one-item write filter` lines, `installedHooks=40, pandoHooks=28`;
+  9 ads removed at `BarcelonaFeedCache.A0O` over 85 scroll passes; 75 feed rows,
+  no `Ad`/`Sponsored` label in 8 `uiautomator` dumps; no crash-buffer entry.
+- NOT RUN: a one-item write or insert carrying an ad. None happened on this
+  account in this session, so the new filters' removal path is covered only by
+  JVM tests.
+
+## Threads 458.0.0.54.164: settings row, advertising ID, analytics
+
+- Settings is Compose. Each entry is drawn by a 4-argument `invoke` lambda
+  (`X.0Qmp`) holding a `Context` field and the entry enum (`X.0CET`, constants
+  such as `MORE`, `ACCOUNT_CENTER`). It calls the entry row
+  `X.0LlE.A00(composer, modifier, Integer, Function0, int, int, int, int, boolean)`
+  and the titled row `X.0LlE.A01(composer, modifier, String, String, Function0,
+  int icon, int, int, boolean)`. A broad search finds three titled-row shapes;
+  only the one the lambda calls is used. The last boolean draws the Meta logo
+  (drawable `0x7f0803bd`, half size) after the title; the module row passes
+  false (bytecode read 2026-12-10, `dexdump` of 458.0.0.54.164).
+- `com.google.android.gms.ads.identifier.AdvertisingIdClient$Info` keeps its
+  name; its `String` and boolean fields are renamed (`A00`, `A01`).
+- Analytics: the Pigeon address builder is a static `(String, boolean) ->
+  String` using `/pigeon_nest` and `/logging_client_events`; two default
+  getters return `https://graph.facebook.com/logging_client_events`.
+- Device run 2026-12-09 (Pixel, debug build): EXECUTED. Log shows the row
+  added, the advertising-ID filter and 3 analytics hooks installed; the row
+  rendered above *More settings* and opened the page; turning a switch off
+  stored `feature_1 = 1` in `threadshideads_settings`. A section header
+  reading "Ads" was collapsed by the rendered-label fallback, so the section
+  is called "Feed".
+
+## Threads 458.0.0.54.164: links, screenshots, swipe to Search
+
+- Links: `ThreadsBrowserLauncher` keeps its log string ("cookie injection
+  failed; system WebView unavailable"). The launcher is a static method taking
+  its own class and a boolean (`X.0KtR.A00`); the class holds one `Context`
+  and the link `String`. Tapped links arrive wrapped in
+  `l.threads.com/?u=<link>&e=...`. Shared post links come from
+  `XDTPermalinkResponse`'s `unsafeParseFromJson` (`X.06ZG`).
+- Screenshots: a `ContentObserver.onChange` that queries `'%screenshot%'`, and
+  void reports holding "Reporting screenshot: %s -> %s" /
+  `ig_android_screenshot_path_parse_fail`. On Android 14+ Threads also calls
+  `Activity.registerScreenCaptureCallback`.
+- Swipe to Search: the home pager's page enums carry `FEED` and `SEARCH`
+  constants. A method reading `SEARCH` checks a boolean flag first
+  (`X.02hM.A06`); the flag is set in its class's constructor.
+- Device run 2026-12-09 (Pixel, debug build): EXECUTED. All four hooks
+  installed. A right-to-left swipe on the feed stayed on the feed (the
+  left-to-right swipe still opens Threads' Feeds drawer); a screenshot was not
+  reported; tapping a bio link stripped the `l.threads.com` redirect and, with
+  *Open links externally* on, opened the default link handler.
+
+### Not shipped: video autoplay and feed refresh
+
+- Autoplay: `IgVideoPlayerImpl.prepareVideo autoPlay:` marks a prepare method
+  (`X.0783.A0U`) whose request carries a boolean read first. Clearing it did
+  not stop feed videos: with the hook acting, two frames 3 s apart differed
+  only inside the video (MEASURED). Feed videos play from the Compose
+  `PostVideo` lambda (`X.04c4`) through `X.0C94.A00`, which takes its own
+  booleans; that is the next place to look.
+- Feed refresh: skipping the main activity's hot-start handler
+  ("badge_decision") and the `RESET_TO_MAIN_FEED` reset did not keep the
+  place; after 200 s in the background Threads showed "Lose your place in
+  feed? Back" (EXECUTED). The server's `XDTFeedRefreshInstructions` timers
+  (`warm_start_refresh_timer_in_s`, `auto_refresh_timer_in_s`, ...; parser
+  `X.0E8c`) were not parsed in that run, and nothing reads them but the generic
+  tree accessor, so the warm-start timer likely comes from MobileConfig. Fetch
+  reasons are the `X.03sz` enum (`WARM_START`, `AUTO_REFRESH`, ...);
+  `MainFeedViewModel.DXO` handles user refreshes (gesture, logo tap).
+
+## Threads 458.0.0.54.164: display switches
+
+HushThreads (GPL-3.0, read at 457) finds these by Compose source notes such as
+`...PostHeaderTimestamp (PostTimestamp.kt:`. Threads 458 keeps none of those
+notes (no `.kt:` strings outside one handler), so each place is found by shape:
+
+- Exact times: the one static `(Context, double) -> String` that builds
+  `Date(long)` (`X.07eS.A00`).
+- Photo size: the one `(Integer, List, int) -> ImageUrl` chooser (`X.05kR.A02`);
+  it hands the width to a generic chooser that aims a twentieth past it.
+- Pure black: the color scheme class whose constructor takes 40 colors as longs
+  (`X.00hA`), built in one static initializer (dark and light) and in the theme.
+  Colors are packed ARGB << 32. The feed itself draws on the window, whose
+  night color `barcelona_window_background` is also #101010.
+- Ghost post row: the feed adds it as a lazy item keyed `ghost_post_feed_tray`
+  through `X.04lE.A00(Object, String, String, Function3)`.
+- Timing: feature discovery ends about 10 s after attach, after the first frame
+  has read the theme and formatted the first posts. Kept places
+  (`threadshideads_found`, dropped when the version or install time changes)
+  put the hooks in at attach from the second start.
+- Not found in 458 without notes: the like, repost, share and save buttons
+  (only reply keeps the tag `feed_post_ufi_reply_button`), the profile
+  header's ghost bubble, and the Instagram button, which is drawn behind the
+  fourth of seven boolean parameters of the header row next to the tag
+  `profile_screen_ig_app_switcher`; an entry hook cannot tell which one.
+- Device run 2026-12-09 (Pixel, debug build): EXECUTED. All four hooks
+  installed; on the second start they went in 0.04 s after attach. With the
+  switches on, the home feed's background read (0, 0, 0) on the first screen
+  (#101010 reads 14 in screenshots), post headers read "Dec 9, 2026 8:01 AM",
+  and the photo chooser was asked for the widest size. The ghost post row did
+  not show for this account in that run, so hiding it is NOT RUN.
+
+## Threads 458.0.0.54.164: video autoplay
+
+HushThreads holds PostVideo's play flag at its feed callers. In 458 the flags
+the PostVideo lambda (`X.04c4`) carries do not change with the playing video:
+clearing the one that differs between items (`A0N`, an overlay flag) left
+videos playing (MEASURED, frame diff). Player method stacks put every start in
+one effect (`X.0C8G`) calling `X.04Zm.A05(play, ...)`, the one
+`(boolean, boolean) -> void` that calls `setVideoSource`. With `play` false it
+prepares nothing. Each `X.04Zm` holds one String, the player's screen:
+`ig_text_feed_timeline` in the feed, `media_viewer` in the full-screen viewer a
+tap opens (EXECUTED). The hook clears `play` unless the screen is the viewer.
+- Device run 2026-12-09 (debug build, switch on): EXECUTED. The hook went in
+  at attach from the saved place. A feed video stayed still for 2 s (frame
+  diff only on a poll's countdown); tapping it opened the viewer, which
+  played it (frame diff across the video, progress bar moving).
+
+## Threads 458.0.0.54.164: suggested accounts and threads
+
+- Suggested accounts: the feed item parser (`unsafeParseFromJson` reading
+  `suggested_users`, `text_app_suggested_users_kickstart_unit`,
+  `suggested_shops` and others) parses each into the model whose constructor
+  names `XDTSuggestedUsers` (`X.021u`), and every one becomes the same feed
+  unit, the only class with a constructor taking that model (`X.0207`). Feed
+  list calls and one-item cache writes drop that unit while the switch is on.
+  Device run 2026-12-09: the unit was found and kept; no suggested accounts
+  came up in 40 screens of feed with the switch off either, so removal is
+  NOT RUN.
+- Suggested threads: `com.instagram.api.schemas.TextAppRepliesResponse` holds
+  three lists. A list whose entries are all `RelatedThreadIntf` is emptied.
+  Device run 2026-12-09: six reply pages were built through it; the replies
+  list held `Thread` entries and both other lists were empty, so the server
+  sent no related threads and removal is NOT RUN. The older posts Threads
+  shows under a post's replies did not come through this response.
+
+## Threads 458.0.0.54.164: comment spam filter
+
+- Path: the replies list of `TextAppRepliesResponse` holds
+  `com.instagram.api.schemas.Thread` entries (`ThreadIntf`). Each has a list of
+  thread items; an item holds its post (`X.007H`), and the post holds the
+  post's Pando tree. Both fields are declared as interfaces, so the path is
+  found from the values (the first field whose value has a Pando read method)
+  and kept per item class.
+- Reads: a live tree (`LiveTreeJNI`) is read with
+  `getOptionalTreeValueByHashCode(int, Class)` and
+  `getOptionalStringValueByHashCode(int)`, keyed by `String.hashCode()` of the
+  field name; a snapshot `TreeJNI` is read by name. Text is `caption` ->
+  `text`; a link is `://` or `www.` in the text, or a `text_post_app_info` ->
+  `link_preview_attachment` child.
+- Only a reply's first item, its own post, is judged; a removed reply takes
+  its nested replies with it. Removal sets the list field to a new list.
+- Words match as case-insensitive substrings, so `tak` also matches `takut`.
+- Device run 2026-12-09 (EXECUTED, before the first-post-only change): with
+  the switch on and the word `tak`, the log showed `spam replies removed` and
+  the reply "tak sirap, teh o ekkk" was gone; captions read correctly.
+  First-post-only on screen and the link path: NOT RUN (device not connected).
+- Device run 2026-12-09 (EXECUTED, Threads 458.0.0.54.164, first-post-only
+  build): a notateslaapp post with three replies. Switch off: the author's
+  "Release Notes: notateslaapp.com/softw…" reply, "Finally", and a reply about
+  a "pounding headache" all showed. Switch on with no words: the log showed
+  `spam replies removed` on a like post, so the link rule acts by itself.
+  Switch on with the word `HeadAche`: only "Finally" showed; the log removed
+  1, then 2 replies across the two response builds. The link reply has no
+  `://` or `www.` on screen, so it was caught by the preview or the caption's
+  full URL.
+- The author's own "link in replies" continuation is a reply too, so the
+  filter hides it.
+
+## Threads 458.0.0.54.164: save photos and videos (from HushThreads)
+
+- Menu: the post's "…" sheet is the lambda `X.0Qeu.invoke(Object,Object)`,
+  unique by the string `Internal: Post Info`. Its fields hold the Activity
+  (A00), Context (A01), the controller `X.099L` (A09) and the post `X.007H`
+  (A0C).
+- Row: Copy link is drawn by `X.03IY.A0A(X.00ZH composer, X.00QT modifier,
+  X.00fN style, X.10za icon, String label)`; the icon comes from
+  `X.0Qeu.A00(composer, int drawable)`. The menu's static calls give the
+  row (void, five arguments, last `String`), icon builder (`(composer,
+  int)` returning the row's icon type), click modifier
+  `X.0223.A0X(modifier, role, Object, String, boolean)`, role builder
+  `X.0026.A0j(int)` and the base modifier `X.00tM.A02` (static, a modifier,
+  not declared on the modifier interface; `X.00QT.A00`, the empty modifier,
+  is left out). Each must be unique (rule 21).
+- Icons are found by resource name, because string resource names are
+  obfuscated: `threads_icons_cotton_link_outline_24` marks Copy link's row,
+  and the Download row uses `threads_icons_cotton_arrow_download_outline_24`.
+- Closing: Copy link's click (`X.0353`, the one using `copy_link`) ends with
+  the controller's no-argument `X.099L.A1z()`; the Download click calls the
+  same method (rule 22).
+- Media: per page, the first https `video_versions` url, else
+  `image_versions2` -> `candidates[0]` -> `url` (Threads lists the largest
+  first). Pando snapshot trees (`TreeJNI`) are read by field hash
+  (`getTreeValueByHashCode`, `getStringValueByHashCode`, which throw when
+  the field is absent); live trees by the optional hash reads.
+- Pages and shared posts are post objects, not trees: a child or list read
+  with bare `TreeJNI.class` comes back as empty `{}` trees (Threads reads
+  them with its own typed class, `X.009E`, on 458). The post `X.007H`
+  (`com.instagram.feed.media.Media`) holds its model `X.008L` in `A09`;
+  the carousel pages are the model's list `A8I` of `X.007H`, as long as
+  the tree's `carousel_media` (rule 25), and a quoted post is the
+  `X.007H` at `A09.A2t.A0E.A01` (model -> post info `X.007Z` -> share
+  info -> post). The host walks the post's fields down to the core's field
+  class depth, skipping framework and Pando objects and not entering a
+  found post, and takes the one post of the post's own kind (rule 26);
+  none or several save nothing. The tree keys `linked_inline_media`,
+  `share_info`, `quoted_attachment_post`, `reposted_post` and
+  `quoted_post` (feature strings 47 to 51) are no longer read.
+- Device run 2026-12-09 (EXECUTED, Threads 458.0.0.54.164): discovery logged
+  `Save row added below Copy link`; the row showed below Copy link with the
+  download icon. A photo post saved a 1320x1060 JPEG of the post's image to
+  Pictures/Threads; a video post saved a 3.9 MB MP4 (`ftypisom`) to
+  Movies/Threads; the log showed `post media saved` for each. The menu was
+  seen closing after the photo save; after the video save the phone was in
+  use, so that close is NOT RUN. A quote post (before the shared-post fallback) showed
+  "Nothing to save in this post".
+- NOT RUN: a carousel post, and a quote, repost or link post with the
+  shared-post fallback (the phone was in use).
+- Device run 2026-12-09, later (EXECUTED, Threads 458.0.0.54.164): a
+  two-photo carousel saved both pages as two different 1080x608 JPEGs; a
+  carousel of a video and a photo saved a 1.4 MB MP4 and a JPEG; a post
+  quoting a video post, with no media of its own, saved the quoted 13.8 MB
+  MP4 (`ftypisom`); a single photo still saved; a text-only post saved
+  nothing and logged `Save found no shared post: posts=0`. Before the walk,
+  the tree fallback found the quoted tree but it read empty, so a quote
+  post saved nothing.
+- NOT RUN: a repost, a link post with a preview image, and a quoted
+  carousel (it goes through rule 25 like any carousel).
+
+## Threads 458.0.0.54.164: nothing hardcoded, discovery cache
+
+- The replies response, reply and related-thread schema classes are tried by
+  name first; when a name is gone, DexKit finds each one's
+  `unsafeParseFromJson` by its JSON keys (core strings 52 to 54). The class
+  built with the most constructor arguments is taken, and the core (rule 27)
+  refuses no parser or a tie. The reply and related types are the built
+  class's interface. NOT RUN: the fallback itself, since the names still
+  resolve on 458.
+- The settings-row and back-arrow icon names now come from the core
+  (strings 55, 56).
+- MEASURED with two cold starts, a cache fill then a reuse, at 22:59 on
+  2026-12-09. Background discovery ran from 33.487 to 35.754 on the first
+  start and from 56.851 to 56.864 on the second. The same hooks were
+  installed both times: settings row, three analytics hooks, the link
+  launcher and parser, the screenshots, swipe to Search and the Download row.
+- EXECUTED: after the cache, a Download of a quoted video post saved its
+  video. The held-post walk now skips only Pando's own tree base classes,
+  the ones declaring the native reads; Threads' typed models are walked.

@@ -414,7 +414,9 @@ Evidence (2026-11-27, Pixel 8 Pro, debug build):
   `X.0LlE.A00(composer, modifier, Integer, Function0, int, int, int, int, boolean)`
   and the titled row `X.0LlE.A01(composer, modifier, String, String, Function0,
   int icon, int, int, boolean)`. A broad search finds three titled-row shapes;
-  only the one the lambda calls is used. The last boolean draws a divider.
+  only the one the lambda calls is used. The last boolean draws the Meta logo
+  (drawable `0x7f0803bd`, half size) after the title; the module row passes
+  false (bytecode read 2026-12-10, `dexdump` of 458.0.0.54.164).
 - `com.google.android.gms.ads.identifier.AdvertisingIdClient$Info` keeps its
   name; its `String` and boolean fields are renamed (`A00`, `A01`).
 - Analytics: the Pigeon address builder is a static `(String, boolean) ->

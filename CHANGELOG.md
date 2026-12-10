@@ -1,11 +1,15 @@
 # Changelog
 
-## Unreleased
+## 2.2.0 — 2026-12-10
 
 - A **Threads Hide Ads** row in Threads' Settings opens a page of switches,
   stored in the app's preferences; the core gives each its default (OP 0x22).
   The row is drawn with Threads' own titled-row composable, found by shape
-  (OP 0x23–0x26).
+  (OP 0x23–0x26), without the Meta logo Meta Account's row shows (the row's
+  last boolean draws the logo, not a divider).
+- Trendshift achievements (#1 Brainfuck repository of the day, week and
+  month) in the README.
+- versionCode 10.
 - Switches: additional ad-cache hooks and native ad detection (on), remove
   advertising ID (on, OP 0x27–0x28), disable analytics (on, OP 0x29–0x2B).
 - More switches, all off by default: disable swipe to Search, remove link

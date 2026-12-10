@@ -67,6 +67,18 @@ release 0052; XAX `b9108b7`), reading only (NOT RUN: no build against them):
   glue is reachable now but is not started; it needs parity and on-device
   timing against the current generated C.
 
+## 2.2.0: settings and feature switches
+
+Every new decision went into `core.bf`: switch defaults (OP 0x22), the
+settings row (0x23–0x26), the strings and icon names the host looks up
+(0x27), advertising ID and analytics (0x28–0x2B) and the feature rules
+(0x2C). The
+new host package `settings/` only registers hooks, runs DexKit queries the
+core names, draws the row and page and stores switches; it adds to the
+"host mechanisms" debt above and moves with it. No earlier behavior changed;
+the new switches that change Threads' behavior are off by default except the
+ad, advertising ID and analytics ones.
+
 ## 2.0.0: hand-written Brainfuck, libxposed API 102
 
 | 1.3.0 | 2.0.0 |

@@ -179,7 +179,7 @@ public final class SettingsRowHooks {
                 return;
             }
             titleRow.invoke(null, composer, modifier, SettingsPage.TITLE, SettingsPage.SUBTITLE,
-                    click(context), icon, 0, 0, true);
+                    click(context), icon, 0, 0, false); // true adds Meta Account's Meta logo
         } catch (Throwable throwable) {
             // A failure inside composition would repeat on every frame: stop drawing the row.
             broken = true;

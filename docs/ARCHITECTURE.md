@@ -32,7 +32,7 @@ information, Brainfuck decides.**
 | Runtime | `app/src/main/cpp/bf_engine.c`, `bf_runtime.h` | request routing, `CAP_CALL` sub-programs, input refill, tapes |
 | JNI glue | `app/src/main/cpp/bf_jni.c` | `NativeCore` natives and host callbacks |
 | Bridge | `app/src/main/java/.../bridge/` | `Policy` (typed requests), `NativeCore`, `Host` (capabilities), `HandleTable`, `Reflector`, `TextEncoder`, `SharedFacts` |
-| Mechanisms | `ModuleMain`, `hook/`, `discovery/`, `ui/`, `core/` | hook registration, hot reload, DexKit, Handler scheduling, View changes, logging |
+| Mechanisms | `ModuleMain`, `hook/`, `discovery/`, `ui/`, `core/`, `settings/` | hook registration, hot reload, DexKit, Handler scheduling, View changes, logging |
 | Toolchain | `tools/bftool/` | source checker (`lint.py`), optimizer and C emitter (`ir.py`), reference interpreter, generator; migration debt toward BBC + XAX (`docs/MIGRATION.md`) |
 
 ## Programs
@@ -105,6 +105,30 @@ picks its fetch step by shape (`OP_PERMALINK_ADS_METHOD`, counted in
 persistent cell `pa`; `OP_PERMALINK_ADS_DECISION` installs only for exactly
 one match). The host hook returns `Unit` without running it, which is what
 the step returns after a failed fetch. Details: `HOOK_NOTES.md`.
+
+## Settings and feature switches
+
+`settings/` adds a row to Threads' Compose Settings and a page of switches.
+
+- **Policy (core).** Each switch's default (`OP_FEATURE`, 0x22); the
+  settings row's shape, anchor entry and install decision (0x23–0x26); the
+  strings the host searches for and the icon names (`OP_FEATURE_STRING`,
+  0x27); advertising ID (0x28) and analytics (0x29–0x2B); every feature
+  hook's shape and per-call decision as a numbered rule (`OP_FEATURE_RULE`,
+  0x2C).
+- **Mechanism (host).** `SettingsRowHooks` draws the row with Threads' own
+  titled-row composable, passing false for its last boolean so no Meta logo
+  is drawn; `SettingsPage` shows the page and stores switches in the app's
+  preferences (`FeatureSwitches`); `PrivacyHooks`, `LinkHooks`, `LookHooks`,
+  `ControlHooks`, `SuggestionHooks`, `CommentFilter` and `SaveMediaHooks` run
+  DexKit queries the core names and hook only what the core accepts.
+- **Discovery cache.** `FoundCache` keeps where each hook was found, per
+  Threads build (`FR_FOUND_CACHE`). A later start resolves the kept members
+  and skips DexKit for them; a kept place that no longer resolves is found
+  again.
+- **Fail-safe.** Ambiguous discovery adds no row and installs no feature
+  hook; switches keep their defaults. A failure while drawing the row turns
+  the row off for the process rather than failing every frame.
 
 ## Build pipeline
 

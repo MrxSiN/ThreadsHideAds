@@ -31,6 +31,7 @@ android {
     }
 
     defaultConfig {
+        ndk { abiFilters += "arm64-v8a" }
         applicationId = "io.github.mrxsin.threadshideads"
         minSdk = 26
         targetSdk = 36
@@ -69,7 +70,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             releaseSigningConfig?.let { signingConfig = it }
             if (releaseSigningConfig == null && (benchmarkRelease || project.hasProperty("hotPathStats"))) {
                 signingConfig = signingConfigs.getByName("debug")
@@ -78,6 +80,9 @@ android {
     }
 
     packaging {
+        dex {
+            useLegacyPackaging = true
+        }
         resources {
             merges += "META-INF/xposed/*"
             excludes += setOf(

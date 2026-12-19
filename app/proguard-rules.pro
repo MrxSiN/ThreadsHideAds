@@ -1,0 +1,9 @@
+-adaptresourcefilecontents META-INF/xposed/java_init.list
+-keep,allowoptimization public class my.github.MrxSiN.threadshideads.ModuleMain extends io.github.libxposed.api.XposedModule { *; }
+-keep class io.github.libxposed.api.** { *; }
+-keep class kotlin.Unit { *; }
+-keep class kotlin.jvm.functions.** { *; }
+-keep class my.github.MrxSiN.threadshideads.bridge.** { *; }
+-keep class my.github.MrxSiN.threadshideads.core.NativeCore { *; }
+-dontwarn io.github.libxposed.**
+-dontwarn org.luckypray.**
